@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { PrismaLibSql } from '@prisma/adapter-libsql';
+import { PrismaLibSQL } from '@prisma/adapter-libsql';
 import { createClient } from '@libsql/client';
 
 declare global {
@@ -14,7 +14,7 @@ function createPrismaClient() {
     const authToken = process.env.TURSO_AUTH_TOKEN;
     if (url && (url.startsWith('libsql://') || url.startsWith('wss://') || url.startsWith('ws://'))) {
       const client = createClient({ url, authToken });
-      const adapter = new PrismaLibSql(client);
+      const adapter = new PrismaLibSQL(client);
       return new PrismaClient({ adapter });
     }
   }

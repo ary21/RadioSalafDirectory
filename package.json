@@ -16,7 +16,7 @@
 	},
 	"devDependencies": {
 		"@libsql/client": "^0.17.4",
-		"@prisma/adapter-libsql": "^7.9.1",
+		"@prisma/adapter-libsql": "^5.22.0",
 		"@sveltejs/adapter-auto": "^7.0.1",
 		"@sveltejs/adapter-vercel": "^6.3.4",
 		"@sveltejs/kit": "^2.63.0",
@@ -27,7 +27,7 @@
 		"argon2": "^0.30.0",
 		"flowbite-svelte": "^1.33.1",
 		"flowbite-svelte-icons": "^3.1.0",
-		"prisma": "^5.13.0",
+		"prisma": "^5.22.0",
 		"svelte": "^5.56.1",
 		"svelte-check": "^4.6.0",
 		"tailwindcss": "^4.3.3",
