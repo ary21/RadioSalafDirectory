@@ -28,7 +28,7 @@ Aplikasi repositori/direktori streaming radio dakwah sunnah/salaf terpusat berba
 - **ORM**: Prisma ORM
 - **Database**: SQLite (Development) / Turso/libSQL (Production)
 - **PWA**: `@vite-pwa/sveltekit`
-- **Deployment**: Vercel
+- **Deployment**: Netlify
 
 ---
 
@@ -80,24 +80,85 @@ Buka [http://localhost:5173](http://localhost:5173) pada browser Anda.
 
 ---
 
-## Deploy ke Production (Vercel + Turso)
+## Deploy ke Production (Netlify + Turso)
 
-Aplikasi ini siap di-deploy secara gratis memanfaatkan integrasi **Vercel** dan **Turso**.
+Aplikasi ini dapat di-deploy secara gratis menggunakan kombinasi **Netlify** (`@sveltejs/adapter-netlify`) dan **Turso Database** (libSQL).
 
-### 1. Buat Database Turso
+### 1. Sinkronisasi Skema ke Database Turso
 
-- Buat database baru di Turso: `turso db create radio-salaf`
-- Dapatkan token dan URL database: `turso db show radio-salaf` dan `turso db tokens create radio-salaf`
-- Push schema ke database Turso:
+> *Catatan: Jika skema database Turso Anda sudah pernah di-push sebelumnya, langkah ini tidak perlu diulang.*
+
+#### A. Instalasi & Login Turso CLI (Opsional)
+
+Jika Anda ingin mengelola Turso langsung dari terminal dan perintah `turso` belum terinstal:
+
+- **Instalasi di macOS / Linux (Script):**
   ```sh
-  DATABASE_URL="libsql://nama-db-anda.turso.io?authToken=token-anda" npx prisma db push
+  curl -sSfL https://get.tur.so/install.sh | bash
+  ```
+  *(Atau melalui Homebrew di macOS: `brew install tursodatabase/tap/turso`)*
+
+- **Login ke Akun Turso:**
+  ```sh
+  turso auth login
   ```
 
-### 2. Deploy di Vercel
+> *Tip: Jika tidak ingin menginstal CLI di komputer, Anda juga bisa mengelola database langsung melalui browser di [Turso Web Dashboard](https://app.turso.tech).*
 
-- Hubungkan repository GitHub Anda ke Vercel Dashboard.
-- Atur Environment Variables berikut pada proyek Vercel Anda:
-  - `TURSO_DATABASE_URL` = `libsql://nama-db-anda.turso.io`
-  - `TURSO_AUTH_TOKEN` = `token-anda`
-  - `DATABASE_URL` = `libsql://nama-db-anda.turso.io?authToken=token-anda` (opsional untuk client query fallback)
-- Deploy aplikasi Anda. Vercel secara otomatis mendeteksi konfigurasi `@sveltejs/adapter-vercel` di [svelte.config.js](../svelte.config.js).
+#### B. Ambil URL & Token Database
+
+Dapatkan **Database URL** dan buat **Auth Token** (melalui Dashboard Turso atau CLI):
+```sh
+# Cek URL database Anda (contoh: libsql://radio-salaf-username.turso.io)
+turso db show <nama-db-anda>
+
+# Buat auth token baru
+turso db tokens create <nama-db-anda>
+```
+
+#### C. Terapkan Skema Database ke Turso (Hanya Jika Belum Pernah)
+- **Cara 1 (Melalui Turso CLI):**
+  ```sh
+  npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script | turso db shell <nama-db-anda>
+  ```
+- **Cara 2 (Melalui Dashboard Turso Web):**
+  1. Buat file SQL di lokal:
+     ```sh
+     npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/migration.sql
+     ```
+  2. Buka dashboard Turso di browser, pilih database Anda, buka menu **Edit / Query / SQL Editor**.
+  3. Salin seluruh isi file `prisma/migration.sql` dan klik **Run Query**.
+
+- *(Opsional)* Masukkan data stasiun dan akun admin awal ke database Turso:
+  ```sh
+  TURSO_DATABASE_URL="libsql://<nama-db-anda>.turso.io" TURSO_AUTH_TOKEN="<token-anda>" npm run prisma:seed
+  ```
+
+---
+
+### 2. Konfigurasi Adapter Netlify
+
+Proyek ini sudah dikonfigurasi menggunakan adapter resmi `@sveltejs/adapter-netlify` (di `package.json` dan `svelte.config.js`), serta `prisma generate` otomatis dijalankan pada script `build` dan `postinstall`.
+
+Commit dan push perubahan ke repository GitHub / GitLab Anda:
+```sh
+git add .
+git commit -m "feat: switch to netlify adapter"
+git push origin main
+```
+
+---
+
+### 3. Deploy di Netlify Dashboard
+
+1. Masuk ke [Netlify Dashboard](https://app.netlify.com).
+2. Klik **Add new site** → **Import an existing project** (**Import from Git**).
+3. Hubungkan akun Git Anda dan pilih repository **RadioSalafDirectory**.
+4. Framework **SvelteKit** akan terdeteksi otomatis oleh Netlify:
+   - **Build command**: `npm run build` *(sudah mencakup `prisma generate && vite build`)*
+   - **Publish directory**: `build`
+5. Buka bagian **Environment variables** (atau setelah site dibuat melalui **Site configuration → Environment variables**) dan tambahkan:
+   - `TURSO_DATABASE_URL` = `libsql://<nama-db-anda>.turso.io`
+   - `TURSO_AUTH_TOKEN` = `<token-anda>`
+   - `DATABASE_URL` = `file:./dev.db` *(opsional, hanya untuk kebutuhan Prisma CLI jika diperlukan)*
+6. Klik **Deploy site**. Netlify akan otomatis menjalankan `npm install`, `prisma generate`, dan `vite build`, lalu mempublikasikan aplikasi Anda.
