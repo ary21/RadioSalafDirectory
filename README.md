@@ -162,3 +162,8 @@ git push origin main
    - `TURSO_AUTH_TOKEN` = `<token-anda>`
    *(Catatan: `DATABASE_URL` sudah diatur otomatis di `netlify.toml` beserta `SECRETS_SCAN_OMIT_KEYS` agar tidak terdeteksi sebagai kebocoran secret oleh scanner Netlify).*
 6. Klik **Deploy site**. Netlify akan otomatis menjalankan `npm install`, `prisma generate`, dan `vite build`, lalu mempublikasikan aplikasi Anda.
+
+
+# RESOURCES:
+- https://radioislamindonesia.com/
+- https://radio.garden/
