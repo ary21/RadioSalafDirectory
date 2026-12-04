@@ -1,16 +1,19 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { fly, fade } from 'svelte/transition';
 	import { player, type StationItem } from '$lib/stores/player.svelte';
 	import { bgStore } from '$lib/stores/background.svelte';
 	import BackgroundSettingsModal from '$lib/components/BackgroundSettingsModal.svelte';
 	import NowPlayingSheet from '$lib/components/NowPlayingSheet.svelte';
 	import AudioWaveEqualizer from '$lib/components/AudioWaveEqualizer.svelte';
+	import MobileFloatingPlayer from '$lib/components/MobileFloatingPlayer.svelte';
 
 	let { data }: { data: { stations: StationItem[]; filters: { q: string; city: string; tag: string } } } = $props();
 
 	let searchQuery = $state('');
 	let selectedChip = $state('Semua');
 	let installPromptEvent = $state<any>(null);
+	let mobileMenuOpen = $state(false);
 
 	// Sync initial URL filters if present
 	$effect(() => {
@@ -104,8 +107,8 @@
 	</div>
 
 	<!-- Top App Bar -->
-	<header class="sticky top-0 z-30 pt-safe backdrop-blur-md bg-[#070d0b]/55 border-b border-white/[0.08]">
-		<div class="max-w-lg lg:max-w-5xl mx-auto px-4 h-15 flex items-center justify-between gap-3">
+	<header class="sticky top-0 z-50 pt-safe backdrop-blur-md bg-[#070d0b]/60 border-b border-white/[0.08]">
+		<div class="max-w-lg lg:max-w-5xl mx-auto px-4 h-15 flex items-center justify-between gap-3 relative">
 			<a href="/" class="flex items-center gap-2.5 min-w-0">
 				<img
 					src="/icons/icon.svg"
@@ -113,7 +116,7 @@
 					class="w-9 h-9 rounded-xl shadow-md shadow-black/40 shrink-0"
 				/>
 				<div class="min-w-0">
-					<h1 class="text-[15px] font-extrabold tracking-tight text-white leading-tight truncate">
+					<h1 class="text-[16px] sm:text-[15px] font-extrabold tracking-tight text-white leading-tight">
 						Radio Sunnah Salafy
 					</h1>
 					<p class="text-[11px] text-emerald-300/80 font-medium leading-tight">
@@ -122,7 +125,8 @@
 				</div>
 			</a>
 
-			<div class="flex items-center gap-2 shrink-0">
+			<!-- Desktop / Tablet Inline Actions (sm and up) -->
+			<div class="hidden sm:flex items-center gap-2 shrink-0">
 				{#if installPromptEvent}
 					<button
 						type="button"
@@ -160,8 +164,107 @@
 					<span>Usulkan</span>
 				</a>
 			</div>
+
+			<!-- Mobile Single Expand Trigger (keeps full brand name uncut!) -->
+			<div class="sm:hidden shrink-0">
+				<button
+					type="button"
+					onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
+					class="relative w-10 h-10 rounded-full border flex items-center justify-center transition cursor-pointer
+						{mobileMenuOpen
+							? 'bg-[#52B788] border-[#52B788] text-[#06130d]'
+							: 'bg-white/10 hover:bg-white/18 border-white/12 text-white'}"
+					aria-label="Menu aksi cepat"
+					aria-expanded={mobileMenuOpen}
+				>
+					{#if mobileMenuOpen}
+						<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+						</svg>
+					{:else}
+						<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" />
+						</svg>
+						{#if installPromptEvent}
+							<span class="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-[#52B788] ring-2 ring-[#070d0b]"></span>
+						{/if}
+					{/if}
+				</button>
+			</div>
 		</div>
 	</header>
+
+	<!-- Mobile Floating Expandable Action Popover -->
+	{#if mobileMenuOpen}
+		<div class="fixed inset-0 z-[70] sm:hidden">
+			<button
+				type="button"
+				transition:fade={{ duration: 150 }}
+				onclick={() => (mobileMenuOpen = false)}
+				class="fixed inset-0 bg-black/45 backdrop-blur-[2px] cursor-default"
+				aria-label="Tutup menu"
+			></button>
+
+			<div
+				transition:fly={{ y: -10, duration: 180 }}
+				class="fixed right-4 top-[calc(3.9rem+env(safe-area-inset-top,0px))] w-56 rounded-2xl bg-[#0d1914]/96 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/80 p-2 flex flex-col gap-1 text-white"
+			>
+				{#if installPromptEvent}
+					<button
+						type="button"
+						onclick={() => {
+							mobileMenuOpen = false;
+							triggerInstallPwa();
+						}}
+						class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#2D8A60] to-[#52B788] text-white text-xs font-bold shadow-md shadow-emerald-500/20 transition cursor-pointer text-left"
+					>
+						<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+						</svg>
+						<span>Install Aplikasi (PWA)</span>
+					</button>
+				{/if}
+
+				<button
+					type="button"
+					onclick={() => {
+						mobileMenuOpen = false;
+						bgStore.modalOpen = true;
+					}}
+					class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-white/10 active:bg-white/15 text-xs font-semibold text-white/90 transition cursor-pointer text-left"
+				>
+					<svg class="w-4 h-4 text-[#52B788] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+					</svg>
+					<span>Ganti Background</span>
+				</button>
+
+				<a
+					href="/usulkan"
+					onclick={() => (mobileMenuOpen = false)}
+					class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-white/10 active:bg-white/15 text-xs font-semibold text-white/90 transition"
+				>
+					<svg class="w-4 h-4 text-[#52B788] shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+					</svg>
+					<span>Usulkan Radio Baru</span>
+				</a>
+
+				<div class="border-t border-white/10 my-0.5"></div>
+
+				<a
+					href="/admin"
+					onclick={() => (mobileMenuOpen = false)}
+					class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl hover:bg-white/10 text-[11px] font-medium text-white/55 hover:text-white/85 transition"
+				>
+					<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0V10.5m-2.25 13.5h13.5c.621 0 1.125-.504 1.125-1.125V11.25c0-.621-.504-1.125-1.125-1.125H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125Z" />
+					</svg>
+					<span>Portal Admin</span>
+				</a>
+			</div>
+		</div>
+	{/if}
 
 	<!-- Main Content -->
 	<main
@@ -559,94 +662,8 @@
 		</div>
 	</main>
 
-	<!-- Sticky Mobile Bottom Now-Playing Bar -->
-	{#if player.currentStation}
-		<div class="fixed bottom-0 inset-x-0 z-40 lg:hidden px-3 pb-safe pointer-events-none">
-			<div
-				class="max-w-lg mx-auto pointer-events-auto rounded-2xl bg-[#0d1914]/92 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/70 px-2.5 py-2 flex flex-col"
-			>
-				<!-- Compact Live Wave Equalizer right above mobile Play button once sound starts -->
-				<AudioWaveEqualizer bars={24} height={22} compact={true} />
-
-				<div class="flex items-center gap-3">
-					<!-- Tap area to open Full Now Playing Sheet -->
-					<button
-						type="button"
-						onclick={() => (player.expanded = true)}
-						class="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
-					>
-					<div class="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-emerald-950 flex items-center justify-center">
-						<img src="/icons/icon.svg" alt="" class="w-11 h-11 object-cover" />
-						{#if player.isLoading}
-							<span class="absolute inset-0 bg-black/45 flex items-center justify-center">
-								<span class="w-5 h-5 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
-							</span>
-						{/if}
-					</div>
-
-					<div class="min-w-0 flex-1">
-						<div class="flex items-center gap-1.5">
-							{#if player.isPlaying}
-								<span class="inline-flex h-2 w-2 rounded-full bg-[#52B788] shrink-0 animate-pulse"></span>
-							{/if}
-							<p class="text-sm font-bold text-white truncate leading-tight">
-								{player.currentStation.name}
-							</p>
-						</div>
-						<p class="text-[11px] text-emerald-300/80 truncate mt-0.5">
-							{#if player.errorMessage}
-								<span class="text-rose-300">{player.errorMessage}</span>
-							{:else if player.status === 'loading'}
-								Menghubungkan siaran...
-							{:else if player.status === 'playing'}
-								Sedang diputar • {player.currentStation.city || 'Live'}
-							{:else if player.status === 'paused'}
-								Siaran dihentikan • Ketuk untuk putar
-							{:else}
-								{[player.currentStation.city, player.currentStation.frequencyLabel].filter(Boolean).join(' • ') || 'Ketuk untuk memutar'}
-							{/if}
-						</p>
-					</div>
-				</button>
-
-				<div class="flex items-center gap-1.5 shrink-0 pr-0.5">
-					<button
-						type="button"
-						onclick={() => player.togglePlay()}
-						class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#2D8A60] to-[#52B788] text-white flex items-center justify-center shadow-md shadow-emerald-500/30 active:scale-90 transition cursor-pointer"
-						aria-label={player.isPlaying ? 'Jeda radio' : 'Putar radio'}
-					>
-						{#if player.isLoading}
-							<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-								<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-								<path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-							</svg>
-						{:else if player.isPlaying}
-							<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-								<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-							</svg>
-						{:else}
-							<svg class="w-5 h-5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
-								<path d="M8 5v14l11-7z" />
-							</svg>
-						{/if}
-					</button>
-
-					<button
-						type="button"
-						onclick={() => player.nextStation()}
-						class="w-9 h-9 rounded-full bg-white/8 hover:bg-white/15 text-white/85 flex items-center justify-center active:scale-90 transition cursor-pointer"
-						aria-label="Stasiun berikutnya"
-					>
-						<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-							<path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-						</svg>
-					</button>
-				</div>
-				</div>
-			</div>
-		</div>
-	{/if}
+	<!-- Draggable Mobile Floating Player -->
+	<MobileFloatingPlayer />
 
 	<NowPlayingSheet />
 	<BackgroundSettingsModal />

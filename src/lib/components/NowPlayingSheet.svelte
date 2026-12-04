@@ -11,7 +11,7 @@
 {#if player.expanded && player.currentStation}
 	{@const station = player.currentStation}
 	<div
-		class="fixed inset-0 z-50 flex flex-col justify-between bg-[#070d0b] text-white overflow-hidden"
+		class="fixed inset-0 z-[80] flex flex-col justify-between bg-[#070d0b] text-white overflow-hidden"
 		role="dialog"
 		aria-modal="true"
 		aria-label="Pemutar Radio"

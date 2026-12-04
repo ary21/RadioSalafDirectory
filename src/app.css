@@ -23,7 +23,7 @@ body {
 }
 
 .pb-player-safe {
-	padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+	padding-bottom: calc(8.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Hide scrollbar for horizontal chip carousels */
