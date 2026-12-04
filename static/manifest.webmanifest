@@ -1,21 +1,37 @@
 {
-  "name": "RadioSalafDirectory",
-  "short_name": "RadioSalaf",
+  "name": "Radio Salaf Directory",
+  "short_name": "Radio Salaf",
+  "description": "Direktori streaming radio dakwah sunnah & murottal Al-Qur'an.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#111111",
-  "description": "Directory radio dakwah Sunnah dengan pemutaran langsung dan dashboard admin.",
+  "orientation": "portrait",
+  "background_color": "#070d0b",
+  "theme_color": "#070d0b",
   "icons": [
     {
-      "src": "/pwa-192x192.png",
+      "src": "/icons/icon-192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any"
     },
     {
-      "src": "/pwa-512x512.png",
+      "src": "/icons/icon-512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
     }
   ]
 }

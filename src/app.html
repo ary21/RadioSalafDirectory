@@ -1,12 +1,123 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="text-scale" content="scale" />
+		<meta name="theme-color" content="#070d0b" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="apple-mobile-web-app-title" content="Radio Salaf" />
+		<link rel="icon" href="/icons/favicon.ico" sizes="any" />
+		<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<style>
+			#app-splash {
+				position: fixed;
+				inset: 0;
+				z-index: 9999;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				background: radial-gradient(circle at 50% 38%, #122920 0%, #070d0b 70%);
+				transition: opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.45s ease;
+			}
+			#app-splash.splash-hidden {
+				opacity: 0;
+				visibility: hidden;
+				pointer-events: none;
+			}
+			.splash-icon-wrap {
+				position: relative;
+				width: 96px;
+				height: 96px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+			}
+			.splash-ring {
+				position: absolute;
+				inset: -8px;
+				border-radius: 28px;
+				border: 2px solid rgba(82, 183, 136, 0.45);
+				animation: splashPulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+			}
+			.splash-ring-delay {
+				animation-delay: 0.7s;
+			}
+			.splash-icon {
+				width: 84px;
+				height: 84px;
+				border-radius: 22px;
+				box-shadow: 0 16px 40px rgba(45, 138, 96, 0.4);
+				animation: splashFloat 2.2s ease-in-out infinite;
+				position: relative;
+				z-index: 2;
+			}
+			.splash-title {
+				margin-top: 22px;
+				font-family: 'Inter', system-ui, -apple-system, sans-serif;
+				font-size: 1.125rem;
+				font-weight: 700;
+				letter-spacing: -0.01em;
+				color: #f8fafc;
+			}
+			.splash-sub {
+				margin-top: 4px;
+				font-family: 'Inter', system-ui, -apple-system, sans-serif;
+				font-size: 0.75rem;
+				color: rgba(167, 243, 208, 0.7);
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+			.splash-eq {
+				margin-top: 18px;
+				display: flex;
+				align-items: flex-end;
+				gap: 4px;
+				height: 18px;
+			}
+			.splash-eq span {
+				width: 3.5px;
+				border-radius: 999px;
+				background: linear-gradient(to top, #2d8a60, #52b788);
+				animation: splashEq 0.9s ease-in-out infinite;
+			}
+			.splash-eq span:nth-child(1) { height: 8px; animation-delay: 0s; }
+			.splash-eq span:nth-child(2) { height: 16px; animation-delay: 0.15s; }
+			.splash-eq span:nth-child(3) { height: 12px; animation-delay: 0.3s; }
+			.splash-eq span:nth-child(4) { height: 18px; animation-delay: 0.45s; }
+			.splash-eq span:nth-child(5) { height: 9px; animation-delay: 0.2s; }
+			@keyframes splashPulse {
+				0% { transform: scale(0.92); opacity: 0.85; }
+				100% { transform: scale(1.42); opacity: 0; }
+			}
+			@keyframes splashFloat {
+				0%, 100% { transform: translateY(0) scale(1); }
+				50% { transform: translateY(-5px) scale(1.03); }
+			}
+			@keyframes splashEq {
+				0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+				50% { transform: scaleY(1); opacity: 1; }
+			}
+		</style>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
+		<div id="app-splash" aria-label="Memuat Radio Salaf">
+			<div class="splash-icon-wrap">
+				<div class="splash-ring"></div>
+				<div class="splash-ring splash-ring-delay"></div>
+				<img src="/icons/icon.svg" alt="Radio Salaf" class="splash-icon" width="84" height="84" />
+			</div>
+			<div class="splash-title">Radio Salaf</div>
+			<div class="splash-sub">Streaming Dakwah Sunnah</div>
+			<div class="splash-eq" aria-hidden="true">
+				<span></span><span></span><span></span><span></span><span></span>
+			</div>
+		</div>
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>
