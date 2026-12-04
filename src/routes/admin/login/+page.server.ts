@@ -5,35 +5,35 @@ import { verifyPassword, createSession } from '$lib/server/auth';
 import { validateEmail } from '$lib/server/validation';
 
 export const actions: Actions = {
-  default: async ({ request, cookies }) => {
-    const data = await request.formData();
-    const email = String(data.get('email') || '').trim();
-    const password = String(data.get('password') || '');
+	default: async ({ request, cookies, url }) => {
+		const data = await request.formData();
+		const email = String(data.get('email') || '').trim();
+		const password = String(data.get('password') || '');
 
-    if (!email || !password) {
-      return fail(400, { error: 'Email and password required', values: { email } });
-    }
+		if (!email || !password) {
+			return fail(400, { error: 'Email and password required', values: { email } });
+		}
 
-    if (!validateEmail(email)) {
-      return fail(400, { error: 'Please enter a valid email address.', values: { email } });
-    }
+		if (!validateEmail(email)) {
+			return fail(400, { error: 'Please enter a valid email address.', values: { email } });
+		}
 
-    const admin = await prisma.admin.findUnique({ where: { email } });
-    if (!admin) return fail(401, { error: 'Invalid credentials', values: { email } });
+		const admin = await prisma.admin.findUnique({ where: { email } });
+		if (!admin) return fail(401, { error: 'Invalid credentials', values: { email } });
 
-    const ok = await verifyPassword(admin.passwordHash, password);
-    if (!ok) return fail(401, { error: 'Invalid credentials', values: { email } });
+		const ok = await verifyPassword(admin.passwordHash, password);
+		if (!ok) return fail(401, { error: 'Invalid credentials', values: { email } });
 
-    const { token, expires } = await createSession(admin.id);
+		const { token, expires } = await createSession(admin.id);
 
-    cookies.set('session', token, {
-      httpOnly: true,
-      path: '/',
-      secure: import.meta.env.MODE === 'production',
-      sameSite: 'lax',
-      expires
-    });
+		cookies.set('session', token, {
+			httpOnly: true,
+			path: '/',
+			secure: url.protocol === 'https:',
+			sameSite: 'lax',
+			expires
+		});
 
-    throw redirect(303, '/admin');
-  }
+		throw redirect(303, '/admin');
+	}
 };

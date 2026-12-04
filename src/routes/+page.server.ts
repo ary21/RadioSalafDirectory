@@ -11,19 +11,19 @@ export async function load({ url }) {
   if (q) {
     filters.push({
       OR: [
-        { name: { contains: q, mode: 'insensitive' } },
-        { city: { contains: q, mode: 'insensitive' } },
-        { tags: { contains: q, mode: 'insensitive' } }
+        { name: { contains: q } },
+        { city: { contains: q } },
+        { tags: { contains: q } }
       ]
     });
   }
 
   if (city) {
-    filters.push({ city: { contains: city, mode: 'insensitive' } });
+    filters.push({ city: { contains: city } });
   }
 
   if (tag) {
-    filters.push({ tags: { contains: tag, mode: 'insensitive' } });
+    filters.push({ tags: { contains: tag } });
   }
 
   const stations = await prisma.station.findMany({

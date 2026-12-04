@@ -129,9 +129,9 @@ turso db tokens create <nama-db-anda>
   2. Buka dashboard Turso di browser, pilih database Anda, buka menu **Edit / Query / SQL Editor**.
   3. Salin seluruh isi file `prisma/migration.sql` dan klik **Run Query**.
 
-- *(Opsional)* Masukkan data stasiun dan akun admin awal ke database Turso:
+- Masukkan data stasiun dan akun admin awal ke database Turso (menggunakan variabel di `.env`):
   ```sh
-  TURSO_DATABASE_URL="libsql://<nama-db-anda>.turso.io" TURSO_AUTH_TOKEN="<token-anda>" npm run prisma:seed
+  npm run prisma:seed:turso
   ```
 
 ---
