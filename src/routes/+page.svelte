@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { player, type StationItem } from '$lib/stores/player.svelte';
 	import { bgStore } from '$lib/stores/background.svelte';
 	import BackgroundSettingsModal from '$lib/components/BackgroundSettingsModal.svelte';
@@ -15,15 +15,16 @@
 	// Sync initial URL filters if present
 	$effect(() => {
 		const initial = [data.filters?.q, data.filters?.city, data.filters?.tag].filter(Boolean).join(' ');
-		if (initial && !searchQuery) {
+		if (initial && !untrack(() => searchQuery)) {
 			searchQuery = initial;
 		}
 	});
 
 	// Register station list into persistent player store
 	$effect(() => {
-		if (data.stations) {
-			player.setStations(data.stations);
+		const list = data.stations;
+		if (list) {
+			player.setStations(list);
 		}
 	});
 

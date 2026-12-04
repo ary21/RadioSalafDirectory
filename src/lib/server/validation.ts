@@ -7,6 +7,8 @@ export type StationFormValues = {
 	tags: string;
 	status: string;
 	visibility: string;
+	sortOrder: number;
+	permissionNote: string;
 };
 
 const ALLOWED_STATUSES = [
@@ -42,7 +44,11 @@ export function validateStationForm(form: URLSearchParams) {
 		streamUrl: String(form.get('streamUrl') || '').trim(),
 		tags: String(form.get('tags') || '').trim(),
 		status: String(form.get('status') || 'PENDING_REVIEW'),
-		visibility: String(form.get('visibility') || 'PRIVATE')
+		visibility: String(form.get('visibility') || 'PRIVATE'),
+		sortOrder: Number.isFinite(Number(form.get('sortOrder')))
+			? Math.max(0, Math.trunc(Number(form.get('sortOrder'))))
+			: 0,
+		permissionNote: String(form.get('permissionNote') || '').trim()
 	};
 
 	const errors: Partial<Record<keyof StationFormValues, string>> = {};

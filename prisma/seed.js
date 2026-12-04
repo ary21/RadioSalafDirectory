@@ -61,6 +61,7 @@ async function main() {
 
 	const existingStations = await prisma.station.count();
 	if (existingStations === 0) {
+		let idx = 1;
 		for (const s of stations) {
 			await prisma.station.create({
 				data: {
@@ -70,6 +71,7 @@ async function main() {
 					websiteUrl: s.websiteUrl,
 					streamUrl: s.streamUrl,
 					tags: s.tags,
+					sortOrder: idx++,
 					status: s.status,
 					visibility: s.visibility,
 					permissionNote: s.note

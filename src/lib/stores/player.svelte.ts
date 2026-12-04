@@ -1,3 +1,5 @@
+import { untrack } from 'svelte';
+
 export interface StationItem {
 	id: string;
 	name: string;
@@ -14,8 +16,8 @@ const LAST_STATION_KEY = 'radiosalaf:lastStation';
 const VOLUME_KEY = 'radiosalaf:volume';
 
 class RadioPlayerStore {
-	stations = $state<StationItem[]>([]);
-	currentStation = $state<StationItem | null>(null);
+	stations = $state.raw<StationItem[]>([]);
+	currentStation = $state.raw<StationItem | null>(null);
 	status = $state<PlayerStatus>('idle');
 	soundStarted = $state<boolean>(false);
 	volume = $state<number>(1);
@@ -77,7 +79,12 @@ class RadioPlayerStore {
 			this.syncMediaSessionPlaybackState('playing');
 		};
 
-		el.addEventListener('playing', markPlaying);
+		el.addEventListener('playing', () => {
+			markPlaying();
+			if (el === this.activeAudio && !el.paused) {
+				this.soundStarted = true;
+			}
+		});
 
 		el.addEventListener('play', () => {
 			if (el !== this.activeAudio || this.intentionalStop) return;
@@ -95,7 +102,7 @@ class RadioPlayerStore {
 
 		el.addEventListener('timeupdate', () => {
 			if (el !== this.activeAudio || this.intentionalStop) return;
-			if (!el.paused && el.currentTime > 0.05) {
+			if (!el.paused && el.currentTime > 0) {
 				if (!this.soundStarted) {
 					this.soundStarted = true;
 				}
@@ -128,7 +135,12 @@ class RadioPlayerStore {
 		});
 
 		el.addEventListener('error', () => {
-			if (el !== this.activeAudio || this.intentionalStop || this.switchingStream || !el.getAttribute('src')) {
+			if (
+				el !== this.activeAudio ||
+				this.intentionalStop ||
+				this.switchingStream ||
+				!el.getAttribute('src')
+			) {
 				return;
 			}
 			if (this.status === 'loading' || this.status === 'playing') {
@@ -191,18 +203,22 @@ class RadioPlayerStore {
 	}
 
 	setStations(list: StationItem[]) {
-		const playable = list.filter((s) => Boolean(s.streamUrl));
-		if (playable.length > 0) {
+		// Use untrack so calling setStations inside a component $effect NEVER subscribes
+		// that $effect to currentStation / status mutations (prevents effect_update_depth_exceeded!)
+		untrack(() => {
+			const playable = list.filter((s) => Boolean(s.streamUrl));
+			if (playable.length === 0) return;
+
 			this.stations = playable;
 			if (this.currentStation) {
 				const updated = playable.find((s) => s.id === this.currentStation?.id);
-				if (updated && this.status === 'idle') {
+				if (updated && this.status === 'idle' && this.currentStation !== updated) {
 					this.currentStation = updated;
 				}
 			} else {
 				this.currentStation = playable[0];
 			}
-		}
+		});
 	}
 
 	get isPlaying() {
@@ -221,10 +237,6 @@ class RadioPlayerStore {
 		return this.currentStation?.id === id && (this.status === 'playing' || this.status === 'loading');
 	}
 
-	/**
-	 * Populates `out` (values 0..1) with real-time audio spectrum levels from AnalyserNode,
-	 * or smooth voice-cadence fallback when playing a non-CORS stream.
-	 */
 	sampleWaveBars(out: Float32Array, timeMs: number) {
 		const count = out.length;
 		if (!this.hasSound) {
@@ -237,7 +249,6 @@ class RadioPlayerStore {
 		if (this.usingWebAudio && this.analyser && this.freqData) {
 			this.analyser.getByteFrequencyData(this.freqData);
 			let sum = 0;
-			// Focus on vocal & recitation frequency bins (bins 1..34 of 64)
 			const usableBins = Math.min(34, this.freqData.length - 1);
 			for (let i = 1; i <= usableBins; i++) {
 				sum += this.freqData[i];
@@ -247,37 +258,25 @@ class RadioPlayerStore {
 				hasRealEnergy = true;
 				const half = Math.floor(count / 2);
 				for (let i = 0; i < count; i++) {
-					// Symmetrical center-weighted layout: vocal fundamentals in center, harmonics outward
 					const distFromCenter = Math.abs(i - (count - 1) / 2) / Math.max(1, half);
 					const binIdx = 1 + Math.min(usableBins - 1, Math.floor(distFromCenter * (usableBins - 4)));
 					const raw = this.freqData[binIdx] / 255;
-					// Gentle curve so quiet speech still registers visibly
 					out[i] = Math.min(1, Math.pow(raw, 0.85) * 1.15);
 				}
 			}
 		}
 
-		// Fallback when playing on directAudio (non-CORS server or iOS WebKit) while sound is active
 		if (!hasRealEnergy && this.activeAudio && !this.activeAudio.paused) {
-			// If usingWebAudio returned all zeros despite soundStarted, check if silence vs non-CORS
 			if (!this.usingWebAudio) {
 				const t = timeMs * 0.006;
 				const volScale = Math.max(0.35, this.volume);
-				// Natural speech-like cadence envelope (pauses & syllables)
-				const cadence =
-					0.55 +
-					0.3 * Math.sin(t * 0.45) +
-					0.2 * Math.sin(t * 1.15 + 1.2);
+				const cadence = 0.55 + 0.3 * Math.sin(t * 0.45) + 0.2 * Math.sin(t * 1.15 + 1.2);
 				for (let i = 0; i < count; i++) {
-					const centerWeight = 1 - 0.55 * Math.abs(i - (count - 1) / 2) / Math.max(1, count / 2);
-					const wave =
-						0.45 +
-						0.3 * Math.sin(t * 2.3 + i * 0.65) +
-						0.25 * Math.cos(t * 3.7 - i * 0.9);
+					const centerWeight = 1 - (0.55 * Math.abs(i - (count - 1) / 2)) / Math.max(1, count / 2);
+					const wave = 0.45 + 0.3 * Math.sin(t * 2.3 + i * 0.65) + 0.25 * Math.cos(t * 3.7 - i * 0.9);
 					out[i] = Math.max(0.08, Math.min(1, wave * cadence * centerWeight * volScale));
 				}
 			} else {
-				// Real Web Audio is active and speaker is momentarily silent between sentences
 				for (let i = 0; i < count; i++) {
 					out[i] = 0.06;
 				}
@@ -309,13 +308,11 @@ class RadioPlayerStore {
 			// Ignore storage errors
 		}
 
-		// Stop whichever element was previously active
 		if (this.corsAudio && !this.corsAudio.paused) this.corsAudio.pause();
 		if (this.directAudio && !this.directAudio.paused) this.directAudio.pause();
 
 		this.updateMediaSessionMetadata(station);
 
-		// Try CORS + Web Audio Analyser first on non-iOS browsers for real FFT spectrum
 		if (!this.isIosWebKit()) {
 			const corsEl = this.getCorsAudio();
 			if (corsEl) {
@@ -335,6 +332,7 @@ class RadioPlayerStore {
 					if (reqId !== this.requestId) return;
 					this.switchingStream = false;
 					this.status = 'playing';
+					this.soundStarted = true;
 					this.errorMessage = '';
 					this.syncMediaSessionPlaybackState('playing');
 					return;
@@ -344,16 +342,15 @@ class RadioPlayerStore {
 						if (!corsEl.paused) {
 							this.switchingStream = false;
 							this.status = 'playing';
+							this.soundStarted = true;
 						}
 						return;
 					}
-					// Stream might lack CORS headers -> clean up corsEl and fallback seamlessly to directAudio
 					this.stopElement(corsEl);
 				}
 			}
 		}
 
-		// Direct Audio fallback (guaranteed to play streams without CORS headers & iOS lock-screen)
 		const directEl = this.getDirectAudio();
 		if (!directEl) return;
 
@@ -371,6 +368,7 @@ class RadioPlayerStore {
 			if (reqId !== this.requestId) return;
 			this.switchingStream = false;
 			this.status = 'playing';
+			this.soundStarted = true;
 			this.errorMessage = '';
 			this.syncMediaSessionPlaybackState('playing');
 		} catch (err: any) {
@@ -380,6 +378,7 @@ class RadioPlayerStore {
 			if (err?.name === 'AbortError') {
 				if (!directEl.paused) {
 					this.status = 'playing';
+					this.soundStarted = true;
 				}
 				return;
 			}

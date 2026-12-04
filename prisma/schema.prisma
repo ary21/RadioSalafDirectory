@@ -33,6 +33,7 @@ model Station {
   websiteUrl           String?
   streamUrl            String?
   tags                 String?
+  sortOrder            Int      @default(0)
   status               String @default("PENDING_REVIEW")
   visibility           String @default("PRIVATE")
   permissionContactAt  DateTime?

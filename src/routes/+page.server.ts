@@ -32,7 +32,7 @@ export async function load({ url }) {
       visibility: 'PUBLIC',
       ...(filters.length ? { AND: filters } : {})
     },
-    orderBy: { name: 'asc' }
+    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }]
   });
 
   return {

@@ -24,6 +24,7 @@ CREATE TABLE "Station" (
     "websiteUrl" TEXT,
     "streamUrl" TEXT,
     "tags" TEXT,
+    "sortOrder" INTEGER NOT NULL DEFAULT 0,
     "status" TEXT NOT NULL DEFAULT 'PENDING_REVIEW',
     "visibility" TEXT NOT NULL DEFAULT 'PRIVATE',
     "permissionContactAt" DATETIME,

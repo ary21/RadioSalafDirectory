@@ -14,6 +14,9 @@ export const actions: Actions = {
     const submission = await prisma.submission.findUnique({ where: { id } });
     if (!submission) throw redirect(303, '/admin/submissions');
 
+    const agg = await prisma.station.aggregate({ _max: { sortOrder: true } });
+    const nextOrder = (agg._max.sortOrder ?? 0) + 1;
+
     await prisma.station.create({
       data: {
         name: submission.name,
@@ -22,6 +25,8 @@ export const actions: Actions = {
         websiteUrl: submission.websiteUrl,
         streamUrl: submission.streamUrlGuess,
         tags: null,
+        sortOrder: nextOrder,
+        permissionNote: submission.note,
         status: 'PENDING_PERMISSION',
         visibility: 'PRIVATE'
       }
