@@ -2,5 +2,9 @@
   command = "npm run build"
   publish = "build"
 
+[build.environment]
+  DATABASE_URL = "file:./dev.db"
+  SECRETS_SCAN_OMIT_KEYS = "DATABASE_URL"
+
 [functions]
   included_files = ["node_modules/.prisma/client/*.node"]

@@ -160,5 +160,5 @@ git push origin main
 5. Buka bagian **Environment variables** (atau setelah site dibuat melalui **Site configuration → Environment variables**) dan tambahkan:
    - `TURSO_DATABASE_URL` = `libsql://<nama-db-anda>.turso.io`
    - `TURSO_AUTH_TOKEN` = `<token-anda>`
-   - `DATABASE_URL` = `file:./dev.db` *(opsional, hanya untuk kebutuhan Prisma CLI jika diperlukan)*
+   *(Catatan: `DATABASE_URL` sudah diatur otomatis di `netlify.toml` beserta `SECRETS_SCAN_OMIT_KEYS` agar tidak terdeteksi sebagai kebocoran secret oleh scanner Netlify).*
 6. Klik **Deploy site**. Netlify akan otomatis menjalankan `npm install`, `prisma generate`, dan `vite build`, lalu mempublikasikan aplikasi Anda.
