@@ -4,6 +4,7 @@
 	import { bgStore } from '$lib/stores/background.svelte';
 	import BackgroundSettingsModal from '$lib/components/BackgroundSettingsModal.svelte';
 	import NowPlayingSheet from '$lib/components/NowPlayingSheet.svelte';
+	import AudioWaveEqualizer from '$lib/components/AudioWaveEqualizer.svelte';
 
 	let { data }: { data: { stations: StationItem[]; filters: { q: string; city: string; tag: string } } } = $props();
 
@@ -83,7 +84,7 @@
 </script>
 
 <svelte:head>
-	<title>Radio Salaf — Streaming Kajian & Murottal</title>
+	<title>Radio Sunnah Salafy — Streaming Kajian & Murottal</title>
 </svelte:head>
 
 <div class="public-theme relative min-h-screen flex flex-col selection:bg-[#52B788]/30 selection:text-white">
@@ -107,12 +108,12 @@
 			<a href="/" class="flex items-center gap-2.5 min-w-0">
 				<img
 					src="/icons/icon.svg"
-					alt="Radio Salaf"
+					alt="Radio Sunnah Salafy"
 					class="w-9 h-9 rounded-xl shadow-md shadow-black/40 shrink-0"
 				/>
 				<div class="min-w-0">
 					<h1 class="text-[15px] font-extrabold tracking-tight text-white leading-tight truncate">
-						Radio Salaf
+						Radio Sunnah Salafy
 					</h1>
 					<p class="text-[11px] text-emerald-300/80 font-medium leading-tight">
 						{(data.stations ?? []).length} Stasiun Dakwah
@@ -198,19 +199,11 @@
 					</div>
 
 					<div class="flex flex-col items-center text-center">
-						<div class="relative w-40 h-40 rounded-3xl bg-gradient-to-br from-emerald-900/50 to-black/70 border border-white/12 flex flex-col items-center justify-center mb-5 shadow-inner">
+						<div class="relative w-38 h-38 rounded-3xl bg-gradient-to-br from-emerald-900/50 to-black/70 border border-white/12 flex flex-col items-center justify-center mb-5 shadow-inner">
 							{#if player.isLoading}
 								<span class="absolute inset-2 rounded-2xl border-2 border-[#52B788]/50 border-t-transparent animate-spin"></span>
 							{/if}
 							<img src="/icons/icon.svg" alt="Radio Salaf" class="w-20 h-20 rounded-2xl shadow-lg" />
-							{#if player.isPlaying}
-								<div class="mt-3 flex items-end gap-1 h-3.5" aria-hidden="true">
-									<span class="w-1 h-3 rounded-full bg-[#52B788] eq-bar eq-bar-1"></span>
-									<span class="w-1 h-3.5 rounded-full bg-[#52B788] eq-bar eq-bar-2"></span>
-									<span class="w-1 h-2.5 rounded-full bg-[#52B788] eq-bar eq-bar-3"></span>
-									<span class="w-1 h-3.5 rounded-full bg-[#52B788] eq-bar eq-bar-4"></span>
-								</div>
-							{/if}
 						</div>
 
 						<h2 class="text-xl font-bold text-white leading-snug">
@@ -226,8 +219,11 @@
 							</p>
 						{/if}
 
+						<!-- Audio-Reactive Wave Equalizer (appears right above Play button once sound flows) -->
+						<AudioWaveEqualizer bars={28} height={38} />
+
 						<!-- Transport Controls -->
-						<div class="flex items-center justify-center gap-5 mt-6 mb-5">
+						<div class="flex items-center justify-center gap-5 {player.hasSound ? 'mt-2' : 'mt-6'} mb-5 transition-all">
 							<button
 								type="button"
 								onclick={() => player.prevStation()}
@@ -566,14 +562,18 @@
 	{#if player.currentStation}
 		<div class="fixed bottom-0 inset-x-0 z-40 lg:hidden px-3 pb-safe pointer-events-none">
 			<div
-				class="max-w-lg mx-auto pointer-events-auto rounded-2xl bg-[#0d1914]/92 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/70 p-2.5 flex items-center gap-3"
+				class="max-w-lg mx-auto pointer-events-auto rounded-2xl bg-[#0d1914]/92 backdrop-blur-2xl border border-white/15 shadow-2xl shadow-black/70 px-2.5 py-2 flex flex-col"
 			>
-				<!-- Tap area to open Full Now Playing Sheet -->
-				<button
-					type="button"
-					onclick={() => (player.expanded = true)}
-					class="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
-				>
+				<!-- Compact Live Wave Equalizer right above mobile Play button once sound starts -->
+				<AudioWaveEqualizer bars={24} height={22} compact={true} />
+
+				<div class="flex items-center gap-3">
+					<!-- Tap area to open Full Now Playing Sheet -->
+					<button
+						type="button"
+						onclick={() => (player.expanded = true)}
+						class="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer"
+					>
 					<div class="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-emerald-950 flex items-center justify-center">
 						<img src="/icons/icon.svg" alt="" class="w-11 h-11 object-cover" />
 						{#if player.isLoading}
@@ -641,6 +641,7 @@
 							<path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
 						</svg>
 					</button>
+				</div>
 				</div>
 			</div>
 		</div>

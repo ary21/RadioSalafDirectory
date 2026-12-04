@@ -70,7 +70,7 @@
 </script>
 
 <svelte:head>
-	<title>Usulkan Radio — Radio Salaf</title>
+	<title>Usulkan Radio — Radio Sunnah Salafy</title>
 </svelte:head>
 
 <div class="public-theme relative min-h-screen flex flex-col">

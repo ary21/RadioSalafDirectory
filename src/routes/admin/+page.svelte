@@ -184,7 +184,7 @@
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 mt-auto py-6">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-400">
-      <p>&copy; {new Date().getFullYear()} Radio Salaf Directory. Portal Dashboard Admin.</p>
+      <p>&copy; {new Date().getFullYear()} Radio Sunnah Salafy Directory. Portal Dashboard Admin.</p>
     </div>
   </footer>
 </div>

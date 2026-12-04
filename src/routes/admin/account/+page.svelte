@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>Pengaturan Akun & Password — Admin Radio Salaf</title>
+	<title>Pengaturan Akun & Password — Admin Radio Sunnah Salafy</title>
 </svelte:head>
 
 <div class="min-h-screen bg-slate-50 flex flex-col text-slate-900">

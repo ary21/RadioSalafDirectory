@@ -27,8 +27,8 @@ export default defineConfig({
 				globPatterns: ['client/**/*.{js,css,ico,png,svg,webp,jpg,jpeg,webmanifest}']
 			},
 			manifest: {
-				name: 'Radio Salaf Directory',
-				short_name: 'Radio Salaf',
+				name: 'Radio Sunnah Salafy',
+				short_name: 'Radio Salafy',
 				description: 'Direktori streaming radio dakwah sunnah & murottal Al-Qur\'an.',
 				start_url: '/',
 				scope: '/',

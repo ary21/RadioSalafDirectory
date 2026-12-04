@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { player } from '$lib/stores/player.svelte';
 	import { bgStore } from '$lib/stores/background.svelte';
+	import AudioWaveEqualizer from '$lib/components/AudioWaveEqualizer.svelte';
 
 	function close() {
 		player.expanded = false;
@@ -79,7 +80,7 @@
 					<span class="absolute -inset-4 rounded-[2.25rem] bg-[#52B788]/20 blur-2xl animate-pulse"></span>
 				{/if}
 				<div
-					class="relative w-52 h-52 sm:w-60 sm:h-60 rounded-[2rem] bg-gradient-to-br from-emerald-900/60 via-[#0e1e18]/90 to-black/90 border border-white/15 shadow-2xl flex flex-col items-center justify-center p-6"
+					class="relative w-48 h-48 sm:w-56 sm:h-56 rounded-[2rem] bg-gradient-to-br from-emerald-900/60 via-[#0e1e18]/90 to-black/90 border border-white/15 shadow-2xl flex flex-col items-center justify-center p-6"
 				>
 					<div class="relative">
 						{#if player.isLoading}
@@ -92,19 +93,13 @@
 						/>
 					</div>
 
-					<!-- Equalizer Indicator -->
-					<div class="mt-5 flex items-end gap-1.5 h-5" aria-hidden="true">
-						{#if player.isPlaying}
-							<span class="w-1.5 h-4 rounded-full bg-[#52B788] eq-bar eq-bar-1"></span>
-							<span class="w-1.5 h-5 rounded-full bg-[#52B788] eq-bar eq-bar-2"></span>
-							<span class="w-1.5 h-3.5 rounded-full bg-[#52B788] eq-bar eq-bar-3"></span>
-							<span class="w-1.5 h-5 rounded-full bg-[#52B788] eq-bar eq-bar-4"></span>
-						{:else}
+					{#if !player.hasSound}
+						<div class="mt-4 flex items-center h-5" aria-hidden="true">
 							<span class="text-[11px] font-medium text-white/45 tracking-wider uppercase">
-								{player.isLoading ? 'Memuat Stream...' : player.status === 'error' ? 'Offline' : 'Siap Diputar'}
+								{player.isLoading ? 'Memuat Stream...' : player.status === 'error' ? 'Offline' : player.status === 'paused' ? 'Dijeda' : 'Siap Diputar'}
 							</span>
-						{/if}
-					</div>
+						</div>
+					{/if}
 				</div>
 			</div>
 
@@ -135,8 +130,11 @@
 		</div>
 
 		<!-- Transport & Volume Controls -->
-		<div class="relative z-10 px-7 pb-safe pt-2 max-w-md w-full mx-auto">
-			<div class="flex items-center justify-center gap-7 mb-7">
+		<div class="relative z-10 px-7 pb-safe pt-1 max-w-md w-full mx-auto">
+			<!-- Audio-Reactive Wave Equalizer directly above Play button -->
+			<AudioWaveEqualizer bars={30} height={44} />
+
+			<div class="flex items-center justify-center gap-7 {player.hasSound ? 'mt-3' : 'mt-1'} mb-6">
 				<button
 					type="button"
 					onclick={() => player.prevStation()}
