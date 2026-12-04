@@ -6,12 +6,7 @@
 	import { bgStore } from '$lib/stores/background.svelte';
 
 	let { children } = $props();
-	let audioEl = $state<HTMLAudioElement | null>(null);
 	let showRouteLoader = $state(false);
-
-	$effect(() => {
-		player.bindAudio(audioEl);
-	});
 
 	$effect(() => {
 		if ($navigating) {
@@ -38,20 +33,15 @@
 			setTimeout(hide, 480);
 		}
 
+		// Clean up any legacy manual cache ('radiosalaf-v1') and register PWA service worker
+		if ('caches' in window) {
+			caches.delete('radiosalaf-v1').catch(() => {});
+		}
 		if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 			navigator.serviceWorker.register('/sw.js').catch(() => {});
 		}
 	});
 </script>
-
-<!-- Persistent Global Audio Stream Element -->
-<audio
-	bind:this={audioEl}
-	preload="none"
-	onplaying={player.onAudioPlaying}
-	onwaiting={player.onAudioWaiting}
-	onerror={player.onAudioError}
-></audio>
 
 {#if showRouteLoader}
 	<div

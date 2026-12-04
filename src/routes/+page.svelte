@@ -170,15 +170,22 @@
 			<aside class="hidden lg:block lg:col-span-5 lg:sticky lg:top-20">
 				<div class="rounded-3xl bg-[#0b1511]/80 backdrop-blur-xl border border-white/12 p-6 shadow-2xl">
 					<div class="flex items-center justify-between mb-5">
-						<span class="text-[11px] font-bold uppercase tracking-widest text-emerald-300/90 flex items-center gap-2">
-							{#if player.isPlaying}
-								<span class="relative flex h-2 w-2">
+						<span class="text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 {player.status === 'error' ? 'text-rose-300' : 'text-emerald-300/90'}">
+							{#if player.status === 'playing'}
+								<span class="relative flex h-2.5 w-2.5">
 									<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#52B788] opacity-75"></span>
-									<span class="relative inline-flex rounded-full h-2 w-2 bg-[#52B788]"></span>
+									<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#52B788]"></span>
 								</span>
 								Sedang Diputar
-							{:else if player.isLoading}
+							{:else if player.status === 'loading'}
+								<span class="w-2.5 h-2.5 rounded-full border-2 border-[#52B788] border-t-transparent animate-spin"></span>
 								Menghubungkan...
+							{:else if player.status === 'paused'}
+								<span class="inline-flex h-2 w-2 rounded-full bg-amber-400/80"></span>
+								Siaran Dihentikan
+							{:else if player.status === 'error'}
+								<span class="inline-flex h-2 w-2 rounded-full bg-rose-400"></span>
+								Gangguan Stream
 							{:else}
 								Siap Diputar
 							{/if}
@@ -588,10 +595,12 @@
 						<p class="text-[11px] text-emerald-300/80 truncate mt-0.5">
 							{#if player.errorMessage}
 								<span class="text-rose-300">{player.errorMessage}</span>
-							{:else if player.isLoading}
+							{:else if player.status === 'loading'}
 								Menghubungkan siaran...
-							{:else if player.isPlaying}
+							{:else if player.status === 'playing'}
 								Sedang diputar • {player.currentStation.city || 'Live'}
+							{:else if player.status === 'paused'}
+								Siaran dihentikan • Ketuk untuk putar
 							{:else}
 								{[player.currentStation.city, player.currentStation.frequencyLabel].filter(Boolean).join(' • ') || 'Ketuk untuk memutar'}
 							{/if}

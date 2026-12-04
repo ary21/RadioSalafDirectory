@@ -24,6 +24,9 @@ class RadioPlayerStore {
 
 	private audio: HTMLAudioElement | null = null;
 	private initialized = false;
+	private requestId = 0;
+	private intentionalStop = false;
+	private switchingStream = false;
 
 	init() {
 		if (this.initialized || typeof window === 'undefined') return;
@@ -48,24 +51,87 @@ class RadioPlayerStore {
 			// Ignore storage errors
 		}
 
+		this.ensureAudio();
 		this.setupMediaSessionHandlers();
 	}
 
-	bindAudio(el: HTMLAudioElement | null) {
+	private ensureAudio(): HTMLAudioElement | null {
+		if (typeof window === 'undefined') return null;
+		if (this.audio) return this.audio;
+
+		const el = new Audio();
+		el.preload = 'none';
+		el.volume = this.muted ? 0 : this.volume;
+
+		const markPlaying = () => {
+			if (this.intentionalStop) return;
+			this.switchingStream = false;
+			this.status = 'playing';
+			this.errorMessage = '';
+			this.syncMediaSessionPlaybackState('playing');
+		};
+
+		el.addEventListener('playing', markPlaying);
+
+		el.addEventListener('play', () => {
+			if (!this.intentionalStop && this.status !== 'playing') {
+				this.status = 'loading';
+			}
+		});
+
+		el.addEventListener('canplay', () => {
+			if (!this.intentionalStop && !el.paused) {
+				markPlaying();
+			}
+		});
+
+		el.addEventListener('timeupdate', () => {
+			if (!this.intentionalStop && !el.paused && el.currentTime > 0 && this.status !== 'playing') {
+				markPlaying();
+			}
+		});
+
+		el.addEventListener('waiting', () => {
+			if (!this.intentionalStop && this.status === 'playing') {
+				this.status = 'loading';
+			}
+		});
+
+		el.addEventListener('pause', () => {
+			// Ignore queued 'pause' events triggered while switching from one station to another
+			if (this.switchingStream) return;
+
+			if (this.intentionalStop && this.status !== 'idle') {
+				this.status = 'paused';
+				this.syncMediaSessionPlaybackState('paused');
+			} else if (!this.intentionalStop && this.status === 'playing' && el.paused) {
+				this.status = 'paused';
+				this.syncMediaSessionPlaybackState('paused');
+			}
+		});
+
+		el.addEventListener('error', () => {
+			if (this.intentionalStop || this.switchingStream || !el.getAttribute('src')) return;
+			if (this.status === 'loading' || this.status === 'playing') {
+				this.status = 'error';
+				this.errorMessage = 'Stream sedang offline atau gangguan jaringan.';
+				this.syncMediaSessionPlaybackState('none');
+			}
+		});
+
 		this.audio = el;
-		if (this.audio) {
-			this.audio.volume = this.muted ? 0 : this.volume;
-		}
+		return el;
 	}
 
 	setStations(list: StationItem[]) {
 		const playable = list.filter((s) => Boolean(s.streamUrl));
 		if (playable.length > 0) {
 			this.stations = playable;
-			// Refresh currentStation metadata if it exists in list, or set default highlight
 			if (this.currentStation) {
 				const updated = playable.find((s) => s.id === this.currentStation?.id);
-				if (updated) this.currentStation = updated;
+				if (updated && this.status === 'idle') {
+					this.currentStation = updated;
+				}
 			} else {
 				this.currentStation = playable[0];
 			}
@@ -86,10 +152,22 @@ class RadioPlayerStore {
 
 	async playStation(station: StationItem) {
 		if (!station.streamUrl) return;
-		this.errorMessage = '';
 
+		const audio = this.ensureAudio();
 		const isSame = this.currentStation?.id === station.id;
+
+		// Tapping the currently playing/loading station stops it
+		if (isSame && (this.status === 'playing' || this.status === 'loading')) {
+			this.pause();
+			return;
+		}
+
+		const reqId = ++this.requestId;
+		this.switchingStream = true;
+		this.intentionalStop = false;
+		this.errorMessage = '';
 		this.currentStation = station;
+		this.status = 'loading';
 
 		try {
 			localStorage.setItem(LAST_STATION_KEY, JSON.stringify(station));
@@ -97,25 +175,38 @@ class RadioPlayerStore {
 			// Ignore storage errors
 		}
 
-		if (!this.audio) return;
+		if (!audio) return;
 
-		if (isSame && this.status === 'playing') {
-			this.pause();
-			return;
+		if (!audio.paused) {
+			audio.pause();
 		}
 
-		this.status = 'loading';
-		// Force reload stream so live radio catches up to live edge instead of stale buffer
-		this.audio.src = station.streamUrl;
-		this.audio.volume = this.muted ? 0 : this.volume;
+		audio.src = station.streamUrl;
+		audio.volume = this.muted ? 0 : this.volume;
+		audio.load();
 		this.updateMediaSessionMetadata(station);
 
 		try {
-			await this.audio.play();
+			await audio.play();
+			if (reqId !== this.requestId) return;
+			this.switchingStream = false;
 			this.status = 'playing';
-		} catch {
+			this.errorMessage = '';
+			this.syncMediaSessionPlaybackState('playing');
+		} catch (err: any) {
+			if (reqId !== this.requestId) return;
+			this.switchingStream = false;
+
+			if (err?.name === 'AbortError') {
+				if (!audio.paused) {
+					this.status = 'playing';
+				}
+				return;
+			}
+
 			this.status = 'error';
 			this.errorMessage = 'Siaran tidak dapat diputar saat ini.';
+			this.syncMediaSessionPlaybackState('none');
 		}
 	}
 
@@ -138,15 +229,19 @@ class RadioPlayerStore {
 	}
 
 	pause() {
+		++this.requestId;
+		this.switchingStream = false;
+		this.intentionalStop = true;
+		this.errorMessage = '';
+
 		if (this.audio) {
 			this.audio.pause();
-			// Detach live stream connection when paused to save mobile data
 			this.audio.removeAttribute('src');
 			this.audio.load();
 		}
-		if (this.status === 'playing' || this.status === 'loading') {
-			this.status = 'paused';
-		}
+
+		this.status = 'paused';
+		this.syncMediaSessionPlaybackState('paused');
 	}
 
 	async nextStation() {
@@ -186,30 +281,23 @@ class RadioPlayerStore {
 		}
 	}
 
-	onAudioPlaying = () => {
-		this.status = 'playing';
-		this.errorMessage = '';
-	};
-
-	onAudioWaiting = () => {
-		if (this.status === 'playing') {
-			this.status = 'loading';
+	private syncMediaSessionPlaybackState(state: MediaSessionPlaybackState) {
+		if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+		try {
+			navigator.mediaSession.playbackState = state;
+		} catch {
+			// Ignore
 		}
-	};
-
-	onAudioError = () => {
-		if (this.status === 'loading' || this.status === 'playing') {
-			this.status = 'error';
-			this.errorMessage = 'Stream sedang offline atau gangguan jaringan.';
-		}
-	};
+	}
 
 	private updateMediaSessionMetadata(station: StationItem) {
 		if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
 		try {
 			navigator.mediaSession.metadata = new MediaMetadata({
 				title: station.name,
-				artist: [station.city, station.frequencyLabel].filter(Boolean).join(' • ') || 'Radio Dakwah Sunnah',
+				artist:
+					[station.city, station.frequencyLabel].filter(Boolean).join(' • ') ||
+					'Radio Dakwah Sunnah',
 				album: 'Radio Salaf Directory',
 				artwork: [
 					{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },

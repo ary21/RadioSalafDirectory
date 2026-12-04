@@ -39,8 +39,16 @@
 			</button>
 
 			<div class="text-center">
-				<span class="text-[11px] uppercase tracking-widest text-emerald-300/90 font-bold block">
-					{player.isPlaying ? 'Live Streaming' : player.isLoading ? 'Menghubungkan...' : 'Siaran Radio'}
+				<span class="text-[11px] uppercase tracking-widest {player.status === 'error' ? 'text-rose-300' : 'text-emerald-300/90'} font-bold block">
+					{player.status === 'playing'
+						? 'Sedang Diputar • Live'
+						: player.status === 'loading'
+							? 'Menghubungkan...'
+							: player.status === 'paused'
+								? 'Siaran Dihentikan'
+								: player.status === 'error'
+									? 'Gangguan Stream'
+									: 'Siap Diputar'}
 				</span>
 				{#if station.frequencyLabel}
 					<span class="text-xs text-white/60">{station.frequencyLabel}</span>
