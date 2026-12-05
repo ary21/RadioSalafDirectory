@@ -76,28 +76,37 @@ export function validateStationForm(form: URLSearchParams) {
 	return { values, errors };
 }
 
+function normalizeOptionalUrl(raw: string): string {
+	const trimmed = raw.trim();
+	if (!trimmed) return '';
+	if (!/^https?:\/\//i.test(trimmed) && /^[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(trimmed)) {
+		return `https://${trimmed}`;
+	}
+	return trimmed;
+}
+
 export function validateSubmissionForm(form: URLSearchParams) {
 	const values = {
 		name: String(form.get('name') || '').trim(),
 		city: String(form.get('city') || '').trim(),
 		frequencyLabel: String(form.get('frequencyLabel') || '').trim(),
-		websiteUrl: String(form.get('websiteUrl') || '').trim(),
-		streamUrlGuess: String(form.get('streamUrlGuess') || '').trim(),
+		websiteUrl: normalizeOptionalUrl(String(form.get('websiteUrl') || '')),
+		streamUrlGuess: normalizeOptionalUrl(String(form.get('streamUrlGuess') || '')),
 		note: String(form.get('note') || '').trim()
 	};
 
 	const errors: Partial<Record<keyof typeof values, string>> = {};
 
 	if (!values.name) {
-		errors.name = 'Name is required.';
+		errors.name = 'Nama stasiun wajib diisi.';
 	}
 
 	if (values.websiteUrl && !isValidUrl(values.websiteUrl)) {
-		errors.websiteUrl = 'Website URL must be valid.';
+		errors.websiteUrl = 'Format URL situs web tidak valid.';
 	}
 
 	if (values.streamUrlGuess && !isValidUrl(values.streamUrlGuess)) {
-		errors.streamUrlGuess = 'Stream URL must be valid.';
+		errors.streamUrlGuess = 'Format URL stream tidak valid.';
 	}
 
 	return { values, errors };

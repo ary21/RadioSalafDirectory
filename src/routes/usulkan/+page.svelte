@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
+	import { deserialize } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import { bgStore } from '$lib/stores/background.svelte';
 	import { player } from '$lib/stores/player.svelte';
 
@@ -13,8 +15,54 @@
 	let note = $state('');
 
 	let submitting = $state(false);
-	let optimisticSuccess = $state(false);
+	let submittedSuccess = $state(false);
+	let submittedStationName = $state('');
+	let countdown = $state(3);
 	let errors = $state<Record<string, string>>({});
+	let formMessage = $state('');
+
+	let closeTimer: ReturnType<typeof setInterval> | null = null;
+
+	function clearAutoCloseTimer() {
+		if (closeTimer) {
+			clearInterval(closeTimer);
+			closeTimer = null;
+		}
+	}
+
+	function resetFormFields() {
+		name = '';
+		city = '';
+		frequencyLabel = '';
+		websiteUrl = '';
+		streamUrlGuess = '';
+		note = '';
+		errors = {};
+		formMessage = '';
+	}
+
+	function startSuccessAutoClose(stationLabel = '') {
+		clearAutoCloseTimer();
+		resetFormFields();
+		submittedStationName = stationLabel;
+		submittedSuccess = true;
+		countdown = 3;
+
+		closeTimer = setInterval(() => {
+			countdown -= 1;
+			if (countdown <= 0) {
+				clearAutoCloseTimer();
+				goto('/');
+			}
+		}, 1000);
+	}
+
+	function openFreshForm() {
+		clearAutoCloseTimer();
+		resetFormFields();
+		submittedSuccess = false;
+		submittedStationName = '';
+	}
 
 	onMount(() => {
 		if (form?.values) {
@@ -28,43 +76,56 @@
 		if (form?.errors) {
 			errors = form.errors;
 		}
-		if (data?.submitted) {
-			optimisticSuccess = true;
+		if (form?.message) {
+			formMessage = form.message;
 		}
+		if (form?.success || data?.submitted) {
+			startSuccessAutoClose(form?.submittedName ?? '');
+		}
+	});
+
+	onDestroy(() => {
+		clearAutoCloseTimer();
 	});
 
 	async function handleSubmit(e: Event) {
 		e.preventDefault();
+		if (submitting) return;
+
 		const formEl = e.currentTarget as HTMLFormElement;
 		const fd = new FormData(formEl);
 
-		const prev = { name, city, frequencyLabel, websiteUrl, streamUrlGuess, note };
 		submitting = true;
-		optimisticSuccess = true;
 		errors = {};
-		name = city = frequencyLabel = websiteUrl = streamUrlGuess = note = '';
+		formMessage = '';
 
 		try {
-			const res = await fetch('/usulkan', {
+			const res = await fetch(formEl.action || '/usulkan', {
 				method: 'POST',
-				headers: { Accept: 'application/json' },
+				headers: { accept: 'application/json' },
 				body: fd
 			});
 
-			if (res.ok) {
-				submitting = false;
+			const result = deserialize(await res.text());
+
+			if (result.type === 'success') {
+				const savedName = String((result.data as any)?.submittedName || name || '').trim();
+				formEl.reset();
+				startSuccessAutoClose(savedName);
+			} else if (result.type === 'failure') {
+				const d = (result.data ?? {}) as Record<string, any>;
+				errors = d.errors ?? {};
+				formMessage = d.message || 'Periksa kembali isian formulir.';
+			} else if (result.type === 'redirect') {
+				formEl.reset();
+				startSuccessAutoClose(name.trim());
 			} else {
-				const body = await res.json().catch(() => ({}));
-				optimisticSuccess = false;
-				submitting = false;
-				errors = body.errors ?? {};
-				({ name, city, frequencyLabel, websiteUrl, streamUrlGuess, note } = prev);
+				errors = { _form: 'Gagal mengirim usulan. Silakan coba beberapa saat lagi.' };
 			}
 		} catch {
-			optimisticSuccess = false;
+			errors = { _form: 'Terjadi masalah jaringan. Silakan periksa koneksi Anda dan coba kembali.' };
+		} finally {
 			submitting = false;
-			errors = { _form: 'Terjadi masalah jaringan. Silakan coba kembali.' };
-			({ name, city, frequencyLabel, websiteUrl, streamUrlGuess, note } = prev);
 		}
 	}
 </script>
@@ -108,141 +169,176 @@
 		</div>
 	</header>
 
-	<main class="relative z-10 flex-1 max-w-lg w-full mx-auto px-4 py-6 pb-safe">
+	<main class="relative z-10 flex-1 max-w-lg w-full mx-auto px-4 py-6 pb-safe flex flex-col justify-center sm:justify-start">
 		<div class="rounded-3xl bg-[#0b1511]/82 backdrop-blur-xl border border-white/12 p-5 sm:p-7 shadow-2xl">
-			<div class="mb-5">
-				<h1 class="text-lg font-extrabold text-white">Bantu Lengkapi Direktori</h1>
-				<p class="text-xs text-white/65 mt-1 leading-relaxed">
-					Punya informasi radio dakwah sunnah yang belum terdaftar? Kirimkan usulan Anda untuk ditinjau admin.
-				</p>
-			</div>
+			{#if submittedSuccess}
+				<!-- Form Closed: Dedicated Success & Auto-Close View -->
+				<div class="py-4 text-center space-y-4">
+					<div class="w-16 h-16 rounded-full bg-[#52B788]/20 border border-[#52B788]/40 flex items-center justify-center mx-auto">
+						<svg class="w-8 h-8 text-[#52B788]" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+						</svg>
+					</div>
 
-			{#if optimisticSuccess}
-				<div class="bg-emerald-500/15 border border-[#52B788]/40 rounded-2xl p-4 mb-5 flex items-start gap-3">
-					<svg class="w-5 h-5 text-[#52B788] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-						<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-					</svg>
-					<div>
-						<h4 class="font-bold text-xs text-emerald-200">Usulan Berhasil Dikirim</h4>
-						<p class="text-xs text-emerald-100/75 mt-0.5">
-							Jazakallahu khairan. Admin akan segera meninjau usulan stasiun radio ini.
+					<div class="space-y-1.5">
+						<h2 class="text-lg font-extrabold text-white">Usulan Berhasil Dikirim!</h2>
+						<p class="text-xs text-emerald-100/80 leading-relaxed max-w-sm mx-auto">
+							Jazakallahu khairan. Usulan
+							{#if submittedStationName}
+								<strong class="text-emerald-300">"{submittedStationName}"</strong>
+							{:else}
+								stasiun radio Anda
+							{/if}
+							telah kami terima dan akan segera ditinjau oleh admin.
 						</p>
 					</div>
-				</div>
-			{/if}
 
-			{#if form?.message}
-				<div class="bg-amber-500/15 border border-amber-400/30 text-amber-200 rounded-2xl p-3.5 mb-5 text-xs font-semibold">
-					{form.message}
-				</div>
-			{/if}
+					<p class="text-[11px] font-semibold text-emerald-300/80 bg-white/[0.05] inline-block px-3.5 py-1.5 rounded-full">
+						Menutup otomatis ke halaman utama dalam {countdown} detik...
+					</p>
 
-			{#if errors._form}
-				<div class="bg-rose-500/15 border border-rose-400/30 text-rose-200 rounded-2xl p-3.5 mb-5 text-xs font-semibold">
-					{errors._form}
-				</div>
-			{/if}
+					<div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+						<button
+							type="button"
+							onclick={() => {
+								clearAutoCloseTimer();
+								goto('/');
+							}}
+							class="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#2D8A60] to-[#52B788] hover:brightness-110 text-white font-bold text-xs shadow-lg shadow-emerald-500/25 transition cursor-pointer"
+						>
+							Tutup & Kembali Sekarang
+						</button>
 
-			<form onsubmit={handleSubmit} class="space-y-4">
-				<div>
-					<label for="name" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
-						Nama Stasiun Radio <span class="text-rose-400">*</span>
-					</label>
-					<input
-						id="name"
-						name="name"
-						bind:value={name}
-						placeholder="Contoh: Radio Rodja"
-						required
-						class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border {errors.name ? 'border-rose-400' : 'border-white/14 focus:border-[#52B788]'} rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
-					/>
-					{#if errors.name}
-						<span class="text-xs text-rose-300 mt-1 block">{errors.name}</span>
-					{/if}
+						<button
+							type="button"
+							onclick={openFreshForm}
+							class="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white/90 font-semibold text-xs transition cursor-pointer"
+						>
+							+ Kirim Usulan Lain
+						</button>
+					</div>
+				</div>
+			{:else}
+				<div class="mb-5">
+					<h1 class="text-lg font-extrabold text-white">Bantu Lengkapi Direktori</h1>
+					<p class="text-xs text-white/65 mt-1 leading-relaxed">
+						Punya informasi radio dakwah sunnah yang belum terdaftar? Kirimkan usulan Anda untuk ditinjau admin.
+					</p>
 				</div>
 
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+				{#if formMessage}
+					<div class="bg-amber-500/15 border border-amber-400/30 text-amber-200 rounded-2xl p-3.5 mb-5 text-xs font-semibold">
+						{formMessage}
+					</div>
+				{/if}
+
+				{#if errors._form}
+					<div class="bg-rose-500/15 border border-rose-400/30 text-rose-200 rounded-2xl p-3.5 mb-5 text-xs font-semibold">
+						{errors._form}
+					</div>
+				{/if}
+
+				<form method="POST" action="/usulkan" onsubmit={handleSubmit} class="space-y-4">
 					<div>
-						<label for="city" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
-							Kota Asal
+						<label for="name" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
+							Nama Stasiun Radio <span class="text-rose-400">*</span>
 						</label>
 						<input
-							id="city"
-							name="city"
-							bind:value={city}
-							placeholder="Contoh: Bogor"
-							class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border border-white/14 focus:border-[#52B788] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
+							id="name"
+							name="name"
+							bind:value={name}
+							placeholder="Contoh: Radio Rodja"
+							required
+							class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border {errors.name ? 'border-rose-400' : 'border-white/14 focus:border-[#52B788]'} rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
 						/>
+						{#if errors.name}
+							<span class="text-xs text-rose-300 mt-1 block">{errors.name}</span>
+						{/if}
+					</div>
+
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+						<div>
+							<label for="city" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
+								Kota Asal
+							</label>
+							<input
+								id="city"
+								name="city"
+								bind:value={city}
+								placeholder="Contoh: Bogor"
+								class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border border-white/14 focus:border-[#52B788] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
+							/>
+						</div>
+
+						<div>
+							<label for="frequencyLabel" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
+								Frekuensi (Opsional)
+							</label>
+							<input
+								id="frequencyLabel"
+								name="frequencyLabel"
+								bind:value={frequencyLabel}
+								placeholder="Contoh: 756 AM / 100.1 FM"
+								class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border border-white/14 focus:border-[#52B788] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
+							/>
+						</div>
 					</div>
 
 					<div>
-						<label for="frequencyLabel" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
-							Frekuensi (Opsional)
+						<label for="websiteUrl" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
+							Situs Web Resmi (Opsional)
 						</label>
 						<input
-							id="frequencyLabel"
-							name="frequencyLabel"
-							bind:value={frequencyLabel}
-							placeholder="Contoh: 756 AM / 100.1 FM"
-							class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border border-white/14 focus:border-[#52B788] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
+							id="websiteUrl"
+							name="websiteUrl"
+							bind:value={websiteUrl}
+							placeholder="https://..."
+							class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border {errors.websiteUrl ? 'border-rose-400' : 'border-white/14 focus:border-[#52B788]'} rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
 						/>
+						{#if errors.websiteUrl}
+							<span class="text-xs text-rose-300 mt-1 block">{errors.websiteUrl}</span>
+						{/if}
 					</div>
-				</div>
 
-				<div>
-					<label for="websiteUrl" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
-						Situs Web Resmi (Opsional)
-					</label>
-					<input
-						id="websiteUrl"
-						name="websiteUrl"
-						bind:value={websiteUrl}
-						placeholder="https://..."
-						class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border {errors.websiteUrl ? 'border-rose-400' : 'border-white/14 focus:border-[#52B788]'} rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
-					/>
-					{#if errors.websiteUrl}
-						<span class="text-xs text-rose-300 mt-1 block">{errors.websiteUrl}</span>
-					{/if}
-				</div>
+					<div>
+						<label for="streamUrlGuess" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
+							URL Stream Audio (Jika Tahu)
+						</label>
+						<input
+							id="streamUrlGuess"
+							name="streamUrlGuess"
+							bind:value={streamUrlGuess}
+							placeholder="https://..."
+							class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border {errors.streamUrlGuess ? 'border-rose-400' : 'border-white/14 focus:border-[#52B788]'} rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
+						/>
+						{#if errors.streamUrlGuess}
+							<span class="text-xs text-rose-300 mt-1 block">{errors.streamUrlGuess}</span>
+						{/if}
+					</div>
 
-				<div>
-					<label for="streamUrlGuess" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
-						URL Stream Audio (Jika Tahu)
-					</label>
-					<input
-						id="streamUrlGuess"
-						name="streamUrlGuess"
-						bind:value={streamUrlGuess}
-						placeholder="https://..."
-						class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border {errors.streamUrlGuess ? 'border-rose-400' : 'border-white/14 focus:border-[#52B788]'} rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
-					/>
-					{#if errors.streamUrlGuess}
-						<span class="text-xs text-rose-300 mt-1 block">{errors.streamUrlGuess}</span>
-					{/if}
-				</div>
+					<div>
+						<label for="note" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
+							Catatan Tambahan
+						</label>
+						<textarea
+							id="note"
+							name="note"
+							bind:value={note}
+							rows="3"
+							placeholder="Jam siaran aktif, kontak pengelola, dsb."
+							class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border border-white/14 focus:border-[#52B788] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
+						></textarea>
+					</div>
 
-				<div>
-					<label for="note" class="block text-[11px] font-bold text-white/75 uppercase tracking-wider mb-1.5">
-						Catatan Tambahan
-					</label>
-					<textarea
-						id="note"
-						name="note"
-						bind:value={note}
-						rows="3"
-						placeholder="Jam siaran aktif, kontak pengelola, dsb."
-						class="w-full px-4 py-2.5 text-sm bg-white/[0.06] border border-white/14 focus:border-[#52B788] rounded-xl text-white placeholder:text-white/35 focus:outline-none focus:ring-2 focus:ring-[#52B788]/25 transition"
-					></textarea>
-				</div>
-
-				<button
-					type="submit"
-					disabled={submitting}
-					class="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-[#2D8A60] to-[#52B788] hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 transition cursor-pointer disabled:opacity-50"
-				>
-					{submitting ? 'Mengirim Usulan...' : 'Kirim Usulan Radio'}
-				</button>
-			</form>
+					<button
+						type="submit"
+						disabled={submitting}
+						class="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-[#2D8A60] to-[#52B788] hover:brightness-110 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 transition cursor-pointer disabled:opacity-50"
+					>
+						{submitting ? 'Mengirim Usulan...' : 'Kirim Usulan Radio'}
+					</button>
+				</form>
+			{/if}
 		</div>
 	</main>
 </div>
