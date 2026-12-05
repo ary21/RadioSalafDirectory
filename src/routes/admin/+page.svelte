@@ -43,6 +43,15 @@
 	let privateStations = $derived(stationsList.filter((s) => s.status === 'APPROVED_PRIVATE').length);
 	let pendingStations = $derived(stationsList.filter((s) => s.status.startsWith('PENDING')).length);
 
+	function formatShortDuration(sec: number): string {
+		const s = Math.max(0, Math.round(sec || 0));
+		if (s < 60) return `${s} dtk`;
+		const h = Math.floor(s / 3600);
+		const m = Math.floor((s % 3600) / 60);
+		if (h > 0) return m > 0 ? `${h}j ${m}m` : `${h} jam`;
+		return `${m} mnt`;
+	}
+
 	// Toast / Save status indicator
 	let toastMessage = $state('');
 	let toastType = $state<'success' | 'error'>('success');
@@ -395,6 +404,20 @@
 			</div>
 			<div class="flex flex-wrap items-center gap-2.5">
 				<a
+					href="/admin/analytics"
+					class="flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-emerald-800 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 rounded-xl transition-all"
+				>
+					<svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+					</svg>
+					<span>Statistik Pengunjung</span>
+					{#if data.quickAnalytics?.liveVisitors > 0}
+						<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">
+							{data.quickAnalytics.liveVisitors} live
+						</span>
+					{/if}
+				</a>
+				<a
 					href="/admin/submissions"
 					class="flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-slate-700 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all"
 				>
@@ -435,6 +458,43 @@
 				<span class="text-3xl font-extrabold text-amber-500 block mt-1">{pendingStations}</span>
 			</div>
 		</div>
+
+		{#if data.quickAnalytics}
+			<!-- Quick Visitor Analytics Summary Banner -->
+			<div class="bg-white rounded-2xl border border-emerald-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+				<div class="flex items-start sm:items-center gap-3.5">
+					<div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
+						<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
+						</svg>
+					</div>
+					<div>
+						<div class="flex items-center gap-2 flex-wrap">
+							<h3 class="text-sm font-extrabold text-slate-900">Ringkasan Pengunjung (7 Hari Terakhir)</h3>
+							{#if data.quickAnalytics.liveVisitors > 0}
+								<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+									<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+									{data.quickAnalytics.liveVisitors} sedang di web
+								</span>
+							{/if}
+						</div>
+						<p class="text-xs text-slate-500 mt-0.5">
+							<strong>{data.quickAnalytics.uniqueVisitors7d}</strong> user unik ({data.quickAnalytics.totalVisits7d} kunjungan) • Rata-rata di web <strong>{formatShortDuration(data.quickAnalytics.avgDurationSec7d)}</strong> • <strong>{data.quickAnalytics.plays7d}x</strong> putar stasiun radio
+						</p>
+					</div>
+				</div>
+
+				<a
+					href="/admin/analytics"
+					class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 transition shrink-0"
+				>
+					<span>Lihat Lokasi, Stasiun & Filter Lengkap</span>
+					<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+					</svg>
+				</a>
+			</div>
+		{/if}
 
 		<!-- Stations Table Section -->
 		<div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs">

@@ -39,8 +39,9 @@ model Station {
   permissionContactAt  DateTime?
   permissionResponseAt DateTime?
   permissionNote       String?
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  plays                AnalyticsPlay[]
 }
 
 model Submission {
@@ -51,7 +52,52 @@ model Submission {
   websiteUrl     String?
   streamUrlGuess String?
   note           String?
-  status         String @default("PENDING")
+  status         String   @default("PENDING")
   createdAt      DateTime @default(now())
+}
+
+model AnalyticsSession {
+  id                String          @id @default(cuid())
+  visitorId         String
+  country           String?
+  countryCode       String?
+  region            String?
+  city              String?
+  timezone          String?
+  deviceType        String          @default("desktop")
+  browser           String?
+  os                String?
+  referrer          String?
+  entryPath         String          @default("/")
+  durationSec       Int             @default(0)
+  listenDurationSec Int             @default(0)
+  startedAt         DateTime        @default(now())
+  lastSeenAt        DateTime        @default(now())
+  plays             AnalyticsPlay[]
+
+  @@index([startedAt])
+  @@index([visitorId])
+  @@index([lastSeenAt])
+  @@index([country])
+  @@index([city])
+}
+
+model AnalyticsPlay {
+  id          String           @id @default(cuid())
+  sessionId   String
+  session     AnalyticsSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  visitorId   String
+  stationId   String?
+  station     Station?         @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  stationName String
+  stationCity String?
+  durationSec Int              @default(0)
+  startedAt   DateTime         @default(now())
+  lastSeenAt  DateTime         @default(now())
+
+  @@index([startedAt])
+  @@index([stationId])
+  @@index([sessionId])
+  @@index([visitorId])
 }
 

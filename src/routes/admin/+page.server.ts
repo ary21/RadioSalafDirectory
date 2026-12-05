@@ -2,12 +2,16 @@ import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { prisma } from '$lib/server/db';
 import { validateStationForm } from '$lib/server/validation';
+import { getAdminQuickAnalytics } from '$lib/server/analytics-dashboard';
 
 export const load: PageServerLoad = async () => {
-	const stations = await prisma.station.findMany({
-		orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }]
-	});
-	return { stations };
+	const [stations, quickAnalytics] = await Promise.all([
+		prisma.station.findMany({
+			orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }]
+		}),
+		getAdminQuickAnalytics().catch(() => null)
+	]);
+	return { stations, quickAnalytics };
 };
 
 export const actions: Actions = {

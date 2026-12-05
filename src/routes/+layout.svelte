@@ -1,9 +1,10 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { navigating } from '$app/stores';
+	import { navigating, page } from '$app/stores';
 	import { player } from '$lib/stores/player.svelte';
 	import { bgStore } from '$lib/stores/background.svelte';
+	import { analytics } from '$lib/stores/analytics.svelte';
 
 	let { children } = $props();
 	let showRouteLoader = $state(false);
@@ -19,9 +20,15 @@
 		}
 	});
 
+	$effect(() => {
+		const pathname = $page.url.pathname;
+		analytics.updateRoute(pathname);
+	});
+
 	onMount(() => {
 		player.init();
 		bgStore.init();
+		analytics.init($page.url.pathname);
 
 		// Smoothly dismiss opening splash screen after brief brand animation
 		const splash = document.getElementById('app-splash');

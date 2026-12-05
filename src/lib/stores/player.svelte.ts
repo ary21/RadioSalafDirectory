@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { analytics } from '$lib/stores/analytics.svelte';
 
 export interface StationItem {
 	id: string;
@@ -77,6 +78,9 @@ class RadioPlayerStore {
 			this.status = 'playing';
 			this.errorMessage = '';
 			this.syncMediaSessionPlaybackState('playing');
+			if (this.currentStation) {
+				analytics.notifyStationPlaying(this.currentStation);
+			}
 		};
 
 		el.addEventListener('playing', () => {
@@ -117,6 +121,7 @@ class RadioPlayerStore {
 			if (this.status === 'playing') {
 				this.status = 'loading';
 				this.soundStarted = false;
+				analytics.notifyPlaybackPausedOrStopped(false);
 			}
 		});
 
@@ -127,10 +132,12 @@ class RadioPlayerStore {
 				this.status = 'paused';
 				this.soundStarted = false;
 				this.syncMediaSessionPlaybackState('paused');
+				analytics.notifyPlaybackPausedOrStopped(true);
 			} else if (!this.intentionalStop && this.status === 'playing' && el.paused) {
 				this.status = 'paused';
 				this.soundStarted = false;
 				this.syncMediaSessionPlaybackState('paused');
+				analytics.notifyPlaybackPausedOrStopped(true);
 			}
 		});
 
@@ -148,6 +155,7 @@ class RadioPlayerStore {
 				this.soundStarted = false;
 				this.errorMessage = 'Stream sedang offline atau gangguan jaringan.';
 				this.syncMediaSessionPlaybackState('none');
+				analytics.notifyPlaybackPausedOrStopped(true);
 			}
 		});
 	}
@@ -335,6 +343,7 @@ class RadioPlayerStore {
 					this.soundStarted = true;
 					this.errorMessage = '';
 					this.syncMediaSessionPlaybackState('playing');
+					analytics.notifyStationPlaying(station);
 					return;
 				} catch (err: any) {
 					if (reqId !== this.requestId) return;
@@ -343,6 +352,7 @@ class RadioPlayerStore {
 							this.switchingStream = false;
 							this.status = 'playing';
 							this.soundStarted = true;
+							analytics.notifyStationPlaying(station);
 						}
 						return;
 					}
@@ -371,6 +381,7 @@ class RadioPlayerStore {
 			this.soundStarted = true;
 			this.errorMessage = '';
 			this.syncMediaSessionPlaybackState('playing');
+			analytics.notifyStationPlaying(station);
 		} catch (err: any) {
 			if (reqId !== this.requestId) return;
 			this.switchingStream = false;
@@ -379,6 +390,7 @@ class RadioPlayerStore {
 				if (!directEl.paused) {
 					this.status = 'playing';
 					this.soundStarted = true;
+					analytics.notifyStationPlaying(station);
 				}
 				return;
 			}
@@ -387,6 +399,7 @@ class RadioPlayerStore {
 			this.soundStarted = false;
 			this.errorMessage = 'Siaran tidak dapat diputar saat ini.';
 			this.syncMediaSessionPlaybackState('none');
+			analytics.notifyPlaybackPausedOrStopped(true);
 		}
 	}
 
@@ -420,6 +433,7 @@ class RadioPlayerStore {
 
 		this.status = 'paused';
 		this.syncMediaSessionPlaybackState('paused');
+		analytics.notifyPlaybackPausedOrStopped(true);
 	}
 
 	async nextStation() {

@@ -18,6 +18,7 @@ Aplikasi repositori/direktori streaming radio dakwah sunnah/salaf terpusat berba
 - **Manajemen Stasiun**: Menambah, mengubah, atau menghapus data stasiun radio secara manual.
 - **Alur Izin & Visibilitas**: Mengatur status izin radio (`PENDING_REVIEW`, `PENDING_PERMISSION`, `APPROVED_PUBLIC`, `APPROVED_PRIVATE`, `REJECTED`).
 - **Moderasi Usulan**: Memproses (menolak atau menyetujui) usulan radio baru dari publik.
+- **Analitik Pengunjung & Radio (`/admin/analytics`)**: Memantau jumlah pengunjung unik & sesi aktif real-time, lokasi asal (kota & negara), durasi kunjungan di web, serta stasiun radio yang diputar beserta durasi dengarnya dengan filter lengkap.
 
 ---
 
