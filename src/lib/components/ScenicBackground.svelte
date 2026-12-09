@@ -174,11 +174,11 @@
 </script>
 
 <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#1b3a4b]">
-	<!-- Base Daytime Mosque Photograph -->
+	<!-- Base 16:9 Daytime Mosque Photograph: center slice on mobile, full panoramic on web -->
 	<img
 		src={bgStore.activeUrl}
 		alt=""
-		class="w-full h-full object-cover object-center transition-opacity duration-700 brightness-[1.03] saturate-[1.04]"
+		class="w-full h-full object-cover object-center lg:object-[50%_55%] transition-opacity duration-700 brightness-[1.03] saturate-[1.04]"
 	/>
 
 	<!-- Warm Daylight Sun Glow at Upper Sky -->
@@ -190,7 +190,7 @@
 	<!-- Endless Animated Clouds & Flying Birds in the Upper Sky (above Mosque) -->
 	{#if bgStore.skyAnimation}
 		<div
-			class="absolute inset-x-0 top-0 h-[50%] overflow-hidden"
+			class="absolute inset-x-0 top-0 h-[46%] lg:h-[48%] overflow-hidden"
 			style="-webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.88) 65%, transparent 100%); mask-image: linear-gradient(180deg, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.88) 65%, transparent 100%);"
 		>
 			<!-- Layer 1: High Distant Cirrus Clouds (115s seamless loop) -->

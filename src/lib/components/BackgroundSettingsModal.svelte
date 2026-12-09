@@ -66,7 +66,7 @@
 						<button
 							type="button"
 							onclick={() => bgStore.selectPreset(preset.id)}
-							class="group relative overflow-hidden rounded-2xl aspect-[3/4] border-2 transition-all cursor-pointer text-left
+							class="group relative overflow-hidden rounded-2xl aspect-[4/3] border-2 transition-all cursor-pointer text-left
 								{active
 									? 'border-[#52B788] ring-2 ring-[#52B788]/35 scale-[1.01]'
 									: 'border-white/10 hover:border-white/30'}"
@@ -74,7 +74,7 @@
 							<img
 								src={preset.url}
 								alt={preset.label}
-								class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+								class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
 								loading="lazy"
 							/>
 							<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"></div>
