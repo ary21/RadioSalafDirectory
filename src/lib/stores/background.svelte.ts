@@ -11,25 +11,27 @@ export const BACKGROUND_PRESETS: BackgroundPreset[] = [
 	{
 		id: 'makkah',
 		label: 'Makkah',
-		subtitle: 'Masjidil Haram (Default)',
+		subtitle: 'Masjidil Haram (Siang)',
 		url: '/backgrounds/makkah.jpg'
 	},
 	{
 		id: 'madinah',
 		label: 'Madinah',
-		subtitle: 'Masjid Nabawi',
+		subtitle: 'Masjid Nabawi (Siang)',
 		url: '/backgrounds/madinah.jpg'
 	},
 	{
 		id: 'masjid-night',
-		label: 'Masjid Malam',
-		subtitle: 'Kubah & Langit Malam',
+		label: 'Masjid Cerah',
+		subtitle: 'Kubah & Langit Pagi',
 		url: '/backgrounds/masjid-night.jpg'
 	}
 ];
 
 const BG_SELECTED_KEY = 'radiosalaf:bgSelected';
-const BG_DIM_KEY = 'radiosalaf:bgDim';
+const BG_DIM_KEY = 'radiosalaf:bgDimV2';
+const PLAYER_TRANSPARENCY_KEY = 'radiosalaf:playerTransparency';
+const SKY_ANIM_KEY = 'radiosalaf:skyAnimation';
 const IDB_NAME = 'radiosalaf-frontend-db';
 const IDB_STORE = 'custom-assets';
 const IDB_CUSTOM_BG_KEY = 'user-background';
@@ -137,7 +139,12 @@ async function compressImageFile(file: File, maxDimension = 1920, quality = 0.84
 class BackgroundStore {
 	selectedId = $state<BackgroundId>('makkah');
 	customUrl = $state<string | null>(null);
-	dim = $state<number>(0.68);
+	/** Overlay darkness: default 0.18 so daytime backgrounds look bright & vivid */
+	dim = $state<number>(0.18);
+	/** Player transparency: 0 = solid card (0%), 0.95 = crystal transparent (95%) */
+	playerTransparency = $state<number>(0.45);
+	/** Ambient sky animation (clouds + flying birds) */
+	skyAnimation = $state<boolean>(true);
 	modalOpen = $state<boolean>(false);
 	uploading = $state<boolean>(false);
 	uploadError = $state<string>('');
@@ -152,6 +159,16 @@ class BackgroundStore {
 		return found ? found.url : BACKGROUND_PRESETS[0].url;
 	}
 
+	/** Computed inline style for glassmorphism player card based on user's transparency setting */
+	get playerCardStyle(): string {
+		const t = Math.max(0, Math.min(0.95, this.playerTransparency));
+		// At t=0 -> alpha 0.92, blur 22px; at t=0.45 -> alpha 0.50, blur 12px; at t=0.95 -> alpha 0.05, blur 2px
+		const alpha = Math.max(0.04, +(0.92 * (1 - t)).toFixed(3));
+		const blurPx = Math.max(1, Math.round(22 * (1 - t * 0.9)));
+		const borderAlpha = +(0.12 + (1 - t) * 0.14).toFixed(3);
+		return `background-color: rgba(8, 22, 17, ${alpha}); backdrop-filter: blur(${blurPx}px); -webkit-backdrop-filter: blur(${blurPx}px); border-color: rgba(255, 255, 255, ${borderAlpha});`;
+	}
+
 	async init() {
 		if (this.initialized || typeof window === 'undefined') return;
 		this.initialized = true;
@@ -160,9 +177,22 @@ class BackgroundStore {
 			const savedDim = localStorage.getItem(BG_DIM_KEY);
 			if (savedDim !== null) {
 				const parsed = parseFloat(savedDim);
-				if (!Number.isNaN(parsed) && parsed >= 0.35 && parsed <= 0.9) {
+				if (!Number.isNaN(parsed) && parsed >= 0.05 && parsed <= 0.85) {
 					this.dim = parsed;
 				}
+			}
+
+			const savedTrans = localStorage.getItem(PLAYER_TRANSPARENCY_KEY);
+			if (savedTrans !== null) {
+				const parsed = parseFloat(savedTrans);
+				if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 0.95) {
+					this.playerTransparency = parsed;
+				}
+			}
+
+			const savedAnim = localStorage.getItem(SKY_ANIM_KEY);
+			if (savedAnim !== null) {
+				this.skyAnimation = savedAnim !== 'false';
 			}
 
 			const savedId = localStorage.getItem(BG_SELECTED_KEY) as BackgroundId | null;
@@ -198,10 +228,29 @@ class BackgroundStore {
 	}
 
 	setDim(value: number) {
-		const clamped = Math.max(0.35, Math.min(0.9, value));
+		const clamped = Math.max(0.05, Math.min(0.85, value));
 		this.dim = clamped;
 		try {
 			localStorage.setItem(BG_DIM_KEY, String(clamped));
+		} catch {
+			// Ignore
+		}
+	}
+
+	setPlayerTransparency(value: number) {
+		const clamped = Math.max(0, Math.min(0.95, value));
+		this.playerTransparency = clamped;
+		try {
+			localStorage.setItem(PLAYER_TRANSPARENCY_KEY, String(clamped));
+		} catch {
+			// Ignore
+		}
+	}
+
+	setSkyAnimation(enabled: boolean) {
+		this.skyAnimation = enabled;
+		try {
+			localStorage.setItem(SKY_ANIM_KEY, String(enabled));
 		} catch {
 			// Ignore
 		}

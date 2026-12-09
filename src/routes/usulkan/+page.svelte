@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { bgStore } from '$lib/stores/background.svelte';
 	import { player } from '$lib/stores/player.svelte';
+	import ScenicBackground from '$lib/components/ScenicBackground.svelte';
 
 	let { form, data }: { form: any; data: any } = $props();
 
@@ -135,14 +136,8 @@
 </svelte:head>
 
 <div class="public-theme relative min-h-screen flex flex-col">
-	<!-- Shared Scenic Background -->
-	<div class="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#070d0b]">
-		<img src={bgStore.activeUrl} alt="" class="w-full h-full object-cover object-center" />
-		<div
-			class="absolute inset-0"
-			style="background: linear-gradient(180deg, rgba(7, 13, 11, {Math.max(0.55, bgStore.dim)}) 0%, rgba(7, 13, 11, 0.9) 100%);"
-		></div>
-	</div>
+	<!-- Shared Scenic Daytime Background with Clouds & Birds -->
+	<ScenicBackground />
 
 	<!-- Header -->
 	<header class="sticky top-0 z-30 pt-safe backdrop-blur-md bg-[#070d0b]/60 border-b border-white/10">
