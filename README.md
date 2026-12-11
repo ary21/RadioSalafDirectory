@@ -11,6 +11,7 @@ Aplikasi repositori/direktori streaming radio dakwah sunnah/salaf terpusat berba
 - **Audio Player Persisten**: Mendengarkan siaran langsung radio langsung dari antarmuka web (stream audio ditarik langsung dari URL asal radio).
 - **Usulkan Radio**: Formulir bagi pengunjung untuk mengusulkan stasiun radio baru yang belum terdaftar.
 - **Dukungan PWA**: Aplikasi dapat diinstal ke layar beranda perangkat mobile/desktop dan memuat shell aplikasi secara offline.
+- **Chrome Extension (Laptop / Desktop)**: Ekstensi Manifest V3 di folder `chrome-extension/` (dan otomatis terpaket menjadi `/radio-sunnah-chrome-extension.zip` saat build) sehingga pengguna laptop cukup klik ikon di toolbar / Side Panel Chrome tanpa harus membuka tab browser, dengan audio tetap menyala di latar belakang (`chrome.offscreen`).
 
 ### 🛡️ Dashboard Admin
 

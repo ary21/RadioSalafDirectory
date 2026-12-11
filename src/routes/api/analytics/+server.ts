@@ -19,27 +19,37 @@ interface IncomingPlay {
 	durationSec?: unknown;
 }
 
+const CORS_HEADERS = {
+	'Access-Control-Allow-Origin': '*',
+	'Access-Control-Allow-Methods': 'POST, OPTIONS',
+	'Access-Control-Allow-Headers': 'Content-Type, Accept'
+};
+
+export const OPTIONS: RequestHandler = async () => {
+	return new Response(null, { status: 204, headers: CORS_HEADERS });
+};
+
 export const POST: RequestHandler = async (event) => {
 	const ua = event.request.headers.get('user-agent');
 	if (isLikelyBot(ua)) {
-		return json({ ok: true, ignored: true });
+		return json({ ok: true, ignored: true }, { headers: CORS_HEADERS });
 	}
 
 	let body: Record<string, unknown>;
 	try {
 		const rawText = await event.request.text();
 		if (!rawText || rawText.length > 16_384) {
-			return json({ ok: false }, { status: 400 });
+			return json({ ok: false }, { status: 400, headers: CORS_HEADERS });
 		}
 		body = JSON.parse(rawText);
 	} catch {
-		return json({ ok: false }, { status: 400 });
+		return json({ ok: false }, { status: 400, headers: CORS_HEADERS });
 	}
 
 	const sessionId = body.sessionId;
 	const visitorId = body.visitorId;
 	if (!isValidTrackingId(sessionId) || !isValidTrackingId(visitorId)) {
-		return json({ ok: false }, { status: 400 });
+		return json({ ok: false }, { status: 400, headers: CORS_HEADERS });
 	}
 
 	// Never track admin pages
@@ -48,7 +58,7 @@ export const POST: RequestHandler = async (event) => {
 			? body.entryPath.slice(0, 120)
 			: '/';
 	if (entryPath.startsWith('/admin')) {
-		return json({ ok: true, ignored: true });
+		return json({ ok: true, ignored: true }, { headers: CORS_HEADERS });
 	}
 
 	try {
@@ -80,7 +90,8 @@ export const POST: RequestHandler = async (event) => {
 			const referrer = normalizeReferrer(
 				typeof body.referrer === 'string' ? body.referrer : null,
 				event.url.hostname,
-				Boolean(body.isPwa)
+				Boolean(body.isPwa),
+				Boolean(body.isExtension)
 			);
 
 			await prisma.analyticsSession.upsert({
@@ -183,9 +194,9 @@ export const POST: RequestHandler = async (event) => {
 			}
 		}
 
-		return json({ ok: true });
+		return json({ ok: true }, { headers: CORS_HEADERS });
 	} catch (err) {
 		console.error('[api/analytics] Error recording analytics:', err);
-		return json({ ok: false }, { status: 500 });
+		return json({ ok: false }, { status: 500, headers: CORS_HEADERS });
 	}
 };

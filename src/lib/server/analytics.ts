@@ -350,8 +350,12 @@ export function parseUserAgent(uaRaw: string | null): {
 export function normalizeReferrer(
 	rawRef: string | null | undefined,
 	ownHost: string,
-	isPwa = false
+	isPwa = false,
+	isExtension = false
 ): string {
+	if (isExtension || (rawRef && rawRef.startsWith('chrome-extension://'))) {
+		return 'Chrome Extension';
+	}
 	if (isPwa) return 'Aplikasi PWA';
 	if (!rawRef || !rawRef.trim()) return 'Langsung (Direct)';
 
